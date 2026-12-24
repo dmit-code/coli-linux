@@ -188,12 +188,11 @@ grep -q 'g_wheel' "$P/profiledef.sh" || warn "не удалось добавит
 echo "==> [8/8] Сборка образа (долго: 15-30 минут)"
 mkdir -p -- "$OUTDIR"
 mkdir "$SESSION/out"
-version_args=()
 if [[ -n "${ISO_VERSION:-}" ]]; then
   [[ "$ISO_VERSION" =~ ^[0-9][0-9A-Za-z._-]*$ ]] || die "неверная версия ISO"
-  version_args=(-V "$ISO_VERSION")
+  printf '\niso_version="%s"\n' "$ISO_VERSION" >> "$P/profiledef.sh"
 fi
-$SUDO mkarchiso -r -v "${version_args[@]}" -w "$SESSION/work" -o "$SESSION/out" "$P"
+$SUDO mkarchiso -r -v -w "$SESSION/work" -o "$SESSION/out" "$P"
 shopt -s nullglob
 images=("$SESSION/out"/coli-linux-*.iso)
 (( ${#images[@]} == 1 )) || die "ожидался один образ COLI"
