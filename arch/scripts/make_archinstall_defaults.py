@@ -44,7 +44,8 @@ def main() -> None:
     with tarfile.open(fileobj=bundle, mode="w:gz", compresslevel=9) as archive:
         for wallpaper in wallpapers:
             archive.add(wallpaper, arcname=f"usr/share/backgrounds/coli/{wallpaper.name}", recursive=False)
-        archive.add(wallpapers[0], arcname="usr/share/backgrounds/coli/wallpaper.png", recursive=False)
+        if not (wallpaper_dir / "wallpaper.png").is_file():
+            archive.add(wallpapers[0], arcname="usr/share/backgrounds/coli/wallpaper.png", recursive=False)
 
         add_tree(archive, root / "rootfs/usr/share/icons/hicolor", "usr/share/icons/hicolor")
         add_tree(archive, args.overlay / "airootfs/usr/share/icons/hicolor", "usr/share/icons/hicolor")

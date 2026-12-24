@@ -1,0 +1,91 @@
+name: COLI Linux ISO
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check shell syntax and installer defaults
+        run: |
+          for file in build.sh arch/build.sh arch/overlay/airootfs/usr/local/lib/coli/coli-installer.sh; do
+            bash -n "$file"
+          done
+          python3 -m unittest discover -s tests -v
+      - name: Check the real branding assets
+        run: |
+          python3 arch/scripts/make_archinstall_defaults.py --repo-root . --overlay arch/overlay \
+            --live-root arch/overlay/airootfs --output "$RUNNER_TEMP/defaults.json"
+
+  iso:
+    needs: checks
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build on Arch Linux
+        run: |
+          version="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          mkdir -p build/arch-out
+          docker run --rm --privileged -e ISO_VERSION="$version" \
+            -v "$PWD:/src:ro" -v "$PWD/build/arch-out:/out" -e OUTDIR=/out \
+            -w /src archlinux:base bash -euc '
+              pacman -Syu --noconfirm --needed archiso git dconf python grub
+              bash build.sh
+            '
+          cd build/arch-out
+          sha256sum -c ./*.iso.sha256
+          test -s "$(find . -name '*.iso' -print -quit)"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: coli-linux-${{ github.run_number }}
+          path: build/arch-out/coli-linux-*.iso*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    needs: iso
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: coli-linux-${{ github.run_number }}
+      - name: Publish the verified image for the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c ./*.iso.sha256
+          images=(./*.iso)
+          image="${images[0]}"
+          assets=("$image")
+          if (( $(stat -c %s "$image") >= 2147483648 )); then
+            split -b 1900M -d "$image" "$image.part-"
+            assets=("$image".part-*)
+            printf 'Reassemble before verification: `cat %s.part-* > %s`\n\n' "$image" "$image" > notes.md
+          fi
+          printf 'Verify with `sha256sum -c %s.sha256`.\n' "$image" >> notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "COLI Linux $GITHUB_REF_NAME" --notes-file notes.md --generate-notes \
+            "${assets[@]}" "$image.sha256"

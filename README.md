@@ -20,12 +20,16 @@ COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI bra
 Build on Arch Linux, either in a virtual machine or on an installed system.
 
 ```bash
-sudo pacman -Syu
-sudo pacman -S --needed archiso git dconf
-bash arch/build.sh
+bash build.sh deps
+bash build.sh check
+bash build.sh
 ```
 
 Run the build script as a regular user; it requests `sudo` only where needed. The generated ISO is written to `build/arch-out/coli-linux-*.iso`.
+
+Each ISO has a matching `.iso.sha256` file. Verify it from the output directory with `sha256sum -c ./*.iso.sha256`.
+
+Pull requests run shell and installer checks. Pushes to main and manual runs build seven-day ISO artifacts. A version tag such as `v1.0.0` builds and publishes a GitHub Release. See [the build and VM checklist](docs/INSTALL.md).
 
 ## Installer
 
