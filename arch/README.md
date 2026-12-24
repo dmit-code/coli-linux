@@ -6,10 +6,12 @@
 
 ```bash
 sudo pacman -Syu
-sudo pacman -S --needed archiso git dconf
+sudo pacman -S --needed archiso git dconf python
 ```
 
 `arch/build.sh` копирует профиль `releng`, добавляет пакеты и настройки COLI, затем запускает `mkarchiso`. Готовый образ: `build/arch-out/coli-linux-*.iso`.
+
+[Проверка сборки, GitHub Actions и тестирование в виртуальной машине](../docs/INSTALL.md)
 
 ## Установщик
 
