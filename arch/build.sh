@@ -4,7 +4,7 @@
 #   bash arch/build.sh
 # Готовый образ: build/arch-out/coli-linux-*.iso
 #
-# Нужны пакеты: sudo pacman -S --needed archiso dconf python
+# Нужны пакеты: sudo pacman -S --needed archiso dconf python grub
 # Перед сборкой обнови систему: sudo pacman -Syu
 set -euo pipefail
 export LC_ALL=C
@@ -22,8 +22,8 @@ if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
 die()  { echo "ОШИБКА: $*" >&2; exit 1; }
 warn() { echo "!! $*" >&2; }
 
-for c in mkarchiso pacman dconf awk sed python3; do
-  command -v "$c" >/dev/null 2>&1 || die "нет программы $c (поставь: sudo pacman -S --needed archiso dconf python)"
+for c in grub-install mkarchiso pacman dconf awk sed python3; do
+  command -v "$c" >/dev/null 2>&1 || die "нет программы $c (поставь: sudo pacman -S --needed archiso dconf python grub)"
 done
 [ -d "$RELENG" ] || die "нет шаблона $RELENG (пакет archiso)"
 pacman -Si bash >/dev/null 2>&1 || die "база пакетов пустая: выполни sudo pacman -Syu"
@@ -142,6 +142,7 @@ python3 "$ARCH_DIR/scripts/make_archinstall_defaults.py" \
 
 echo "==> [7/8] Живой пользователь, службы, заставка"
 A="$P/airootfs/etc"
+touch "$A/group" "$A/gshadow"
 grep -q "^$LIVE_USER:" "$A/passwd"  || echo "$LIVE_USER:x:1000:1000:COLI Live:/home/$LIVE_USER:/bin/bash" >> "$A/passwd"
 grep -q "^$LIVE_USER:" "$A/group"   || echo "$LIVE_USER:x:1000:" >> "$A/group"
 grep -q "^wheel:" "$A/group"        || echo "wheel:x:998:" >> "$A/group"

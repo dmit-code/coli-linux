@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/iso-stability-ci]
     tags: ['v*']
   workflow_dispatch:
 
@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check shell syntax and installer defaults
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Build on Arch Linux
@@ -48,13 +48,13 @@ jobs:
           docker run --rm --privileged -e ISO_VERSION="$version" \
             -v "$PWD:/src:ro" -v "$PWD/build/arch-out:/out" -e OUTDIR=/out \
             -w /src archlinux:base bash -euc '
-              pacman -Syu --noconfirm --needed archiso git dconf python
+              pacman -Syu --noconfirm --needed archiso git dconf python grub
               bash build.sh
             '
           cd build/arch-out
           sha256sum -c ./*.iso.sha256
           test -s "$(find . -name '*.iso' -print -quit)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: coli-linux-${{ github.run_number }}
           path: build/arch-out/coli-linux-*.iso*
@@ -69,7 +69,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: coli-linux-${{ github.run_number }}
       - name: Publish the verified image for the existing tag
