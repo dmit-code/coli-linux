@@ -1,9 +1,14 @@
 [org/gnome/desktop/interface]
 color-scheme='prefer-dark'
 accent-color='blue'
+clock-show-weekday=true
+show-battery-percentage=true
 gtk-theme='Adwaita'
-icon-theme='Adwaita'
+icon-theme='COLI'
 cursor-theme='Adwaita'
+
+[org/gnome/desktop/wm/preferences]
+button-layout=':minimize,maximize,close'
 
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/coli/wallpaper.png'
@@ -16,5 +21,6 @@ picture-uri='file:///usr/share/backgrounds/coli/wallpaper.png'
 primary-color='#05070D'
 
 [org/gnome/shell]
+enabled-extensions=['midnight@coli.linux']
 favorite-apps=['coli-install.desktop', 'firefox.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Console.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Settings.desktop']
 welcome-dialog-last-shown-version='999999'

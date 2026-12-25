@@ -13,32 +13,56 @@
 
 ## Overview
 
-COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI branding, and an interactive Archinstall flow.
+COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI branding, and a graphical GTK 4 installer.
 
 ## Build
 
 Build on Arch Linux, either in a virtual machine or on an installed system.
 
 ```bash
-sudo pacman -Syu
-sudo pacman -S --needed archiso git dconf
-bash arch/build.sh
+bash build.sh deps
+bash build.sh check
+bash build.sh
 ```
 
 Run the build script as a regular user; it requests `sudo` only where needed. The generated ISO is written to `build/arch-out/coli-linux-*.iso`.
 
+Each ISO has a matching `.iso.sha256` file. Verify it from the output directory with `sha256sum -c ./*.iso.sha256`.
+
+Pull requests run shell and installer checks. Pushes to main and manual runs build seven-day ISO artifacts. A version tag such as `v1.0.0` builds and publishes a GitHub Release. See [the build and VM checklist](docs/INSTALL.md).
+
 ## Installer
 
-The “Install COLI Linux” launcher shows a short guide and then starts the official interactive Archinstall flow in a terminal. The installer keeps disk selection, partitioning, user creation, and passwords under the user's control. **Review the target disk carefully before confirming partitioning.**
+**COLI Installer** runs in the live GNOME session. Its eight Russian-language GTK 4 screens take you from desktop and boot theme previews through partitioning, account creation and installation progress. Choose “Попробовать COLI” to explore the live desktop. Reopen the wizard from GNOME Favorites.
 
-Defaults include GNOME, GDM, GRUB, PipeWire, and Firefox. The build script generates the Archinstall configuration and bundles available COLI wallpapers, icons, GNOME settings, and GRUB branding for the installed system.
+**Use an empty, disposable virtual disk for testing.** The graphical installer requires x86-64 UEFI, internet access and an unpartitioned internal drive of at least 32 GiB. It creates a new GPT, a 1 GiB EFI partition and an ext4 root. A separate ext4 home is available on drives of at least 48 GiB. No dual boot, disk encryption or partition resizing in this mode.
+
+Verify the disk, type its full device path, check the confirmation box and click Install. Formatting destroys existing data. The installer uses pacstrap, configures GNOME, GRUB, PipeWire and NetworkManager, then applies the selected COLI branding. The text fallback remains available separately with `bash /usr/local/lib/coli/coli-installer.sh`.
+
+### Live wizard preview
+
+GTK integration tests capture the following screens on a virtual display with a mock disk and simulated progress.
+
+| Welcome | Desktop |
+| --- | --- |
+| ![Welcome](assets/welcome/01-welcome.png) | ![Wallpaper and accent](assets/welcome/02-style.png) |
+| **Boot theme** | **System settings** |
+| ![Boot](assets/welcome/grub.png) | ![Applications and timezone](assets/welcome/03-system.png) |
+| **Disk layout** | **Administrator** |
+| ![Disk](assets/welcome/disk.png) | ![Account](assets/welcome/account.png) |
+| **Review** | **Progress** |
+| ![Confirmation](assets/welcome/04-review.png) | ![Progress](assets/welcome/progress.png) |
 
 ## Boot and branding
 
 - GRUB boots the ISO in UEFI mode; Syslinux is retained for legacy BIOS.
-- The ISO and installed system use the available COLI GRUB background and wallpapers.
+- The UEFI live image uses **Midnight**. In COLI Installer, choose **Загрузка** to select the installed GRUB theme. The text launcher defaults to Midnight.
+- The images below are real GRUB screens from a diskless QEMU test with sample entries. Installed entries follow the system configuration. The normal timeout is ten seconds.
 - GNOME defaults are configured through `dconf`.
-- The repository currently does not include a complete GRUB theme, separate GTK theme, or full system icon set; those are not represented as finished features.
+
+| Midnight · default | Orbit | Vector |
+| --- | --- | --- |
+| ![Midnight](arch/overlay/airootfs/usr/share/coli/grub-preview/midnight.jpg) | ![Orbit](arch/overlay/airootfs/usr/share/coli/grub-preview/orbit.jpg) | ![Vector](arch/overlay/airootfs/usr/share/coli/grub-preview/vector.jpg) |
 
 ## Project structure
 

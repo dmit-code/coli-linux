@@ -1,0 +1,195 @@
+name: COLI Linux ISO
+
+on:
+  pull_request:
+  push:
+    branches: [main, codex/midnight-desktop]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check shell syntax and installer defaults
+        run: |
+          node --input-type=module --check < arch/midnight/usr/share/gnome-shell/extensions/midnight@coli.linux/extension.js
+          for file in tests/midnight-live.sh build.sh arch/build.sh arch/overlay/airootfs/usr/local/lib/coli/coli-installer.sh; do
+            bash -n "$file"
+          done
+          python3 -m unittest discover -s tests -v
+      - name: Check Fastfetch on Arch Linux
+        run: |
+          docker run --rm -v "$PWD/arch/midnight:/theme:ro" archlinux:base bash -euc '
+            pacman -Syu --noconfirm --needed fastfetch >/dev/null
+            install -Dm644 /theme/usr/share/coli/orbit.txt /usr/share/coli/orbit.txt
+            install -Dm644 /theme/etc/skel/.config/fastfetch/config.jsonc /root/.config/fastfetch/config.jsonc
+            fastfetch --config /root/.config/fastfetch/config.jsonc --pipe true
+            fastfetch --pipe true > /tmp/summary
+            cat /tmp/summary
+            grep -q "COLI Linux" /tmp/summary
+          '
+      - name: Check the real branding assets
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends grub-common fonts-dejavu-core fontconfig
+          bash arch/scripts/stage-grub.sh "$RUNNER_TEMP/live/usr/share/coli/grub"
+          python3 arch/scripts/make_archinstall_defaults.py --repo-root . --overlay arch/overlay \
+            --live-root "$RUNNER_TEMP/live" --output "$RUNNER_TEMP/defaults.json"
+
+      - name: Exercise GTK4 installer with a mock worker
+        run: |
+          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 xvfb xauth dbus-x11 imagemagick
+          cp /usr/share/icons/hicolor/index.theme arch/overlay/airootfs/usr/share/icons/hicolor/
+          export COLI_PREVIEWS="$RUNNER_TEMP/preview"
+          GTK_A11Y=none GSK_RENDERER=cairo timeout 40s xvfb-run -a dbus-run-session -- /usr/bin/python3 tests/gtk_smoke.py "$RUNNER_TEMP/defaults.json"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: coli-welcome-preview
+          path: ${{ runner.temp }}/preview/*.png
+          retention-days: 7
+          if-no-files-found: error
+
+  grub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends grub-pc-bin grub-common mtools xorriso qemu-system-x86 seabios imagemagick fonts-dejavu-core fontconfig
+          bash tests/grub-smoke.sh "$RUNNER_TEMP/grub"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: grub-screens
+          path: ${{ runner.temp }}/grub/*.png
+          retention-days: 7
+
+  iso:
+    needs: [checks, grub]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build on Arch Linux
+        run: |
+          version="$(date -u +%Y.%m.%d).${GITHUB_RUN_NUMBER}"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          mkdir -p build/arch-out
+          docker run --rm --privileged -e ISO_VERSION="$version" \
+            -v "$PWD:/src:ro" -v "$PWD/build/arch-out:/out" -e OUTDIR=/out \
+            -w /src archlinux:base bash -euc '
+              pacman -Syu --noconfirm --needed archiso git dconf python grub ttf-dejavu fontconfig
+              bash build.sh
+            '
+          cd build/arch-out
+          sha256sum -c ./*.iso.sha256
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf imagemagick
+          {
+            sleep 9
+            echo "screendump /tmp/uefi.ppm"
+            sleep 1
+            echo quit
+          } | timeout 25 qemu-system-x86_64 -accel tcg -m 1024 -vga std -display none -monitor stdio -nic none -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd -cdrom ./*.iso > /dev/null
+          convert /tmp/uefi.ppm "$RUNNER_TEMP/uefi.png"
+          test -s "$(find . -name '*.iso' -print -quit)"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: uefi-preview
+          path: ${{ runner.temp }}/uefi.png
+      - uses: actions/upload-artifact@v6
+        with:
+          name: coli-linux-${{ github.run_number }}
+          path: build/arch-out/coli-linux-*.iso*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Capture the diskless GNOME desktop
+        run: |
+          sudo apt-get install -y acl
+          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          bash tests/midnight-live.sh build/arch-out/*.iso
+      - uses: actions/upload-artifact@v6
+        with:
+          name: midnight-live
+          path: ${{ runner.temp }}/captures/*.png
+
+  release:
+    needs: iso
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: coli-linux-${{ github.run_number }}
+      - name: Publish the verified image for the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c ./*.iso.sha256
+          images=(./*.iso)
+          image="${images[0]}"
+          assets=("$image")
+          if (( $(stat -c %s "$image") >= 2147483648 )); then
+            split -b 1900M -d "$image" "$image.part-"
+            assets=("$image".part-*)
+            printf 'Reassemble before verification: `cat %s.part-* > %s`\n\n' "$image" "$image" > notes.md
+          fi
+          printf 'Verify with `sha256sum -c %s.sha256`.\n' "$image" >> notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "COLI Linux $GITHUB_REF_NAME" --notes-file notes.md --generate-notes \
+            "${assets[@]}" "$image.sha256"
+
+  guest:
+    needs: iso
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.run_id }}
+          name: coli-linux-${{ github.run_number }}
+          path: live
+      - name: Test worker on a blank virtual drive
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils acl seabios ovmf xorriso imagemagick
+          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          (cd live && sha256sum -c *.iso.sha256)
+          bash tests/install-vm.sh live/*.iso
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: installed-screens
+          path: |
+            ${{ runner.temp }}/installed.png
+            ${{ runner.temp }}/login.png
+            ${{ runner.temp }}/boot.png
+          retention-days: 7

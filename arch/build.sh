@@ -4,16 +4,16 @@
 #   bash arch/build.sh
 # Готовый образ: build/arch-out/coli-linux-*.iso
 #
-# Нужны пакеты: sudo pacman -S --needed archiso dconf
+# Нужны пакеты: sudo pacman -S --needed archiso dconf python grub ttf-dejavu fontconfig
 # Перед сборкой обнови систему: sudo pacman -Syu
 set -euo pipefail
+export LC_ALL=C
 
 ARCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$ARCH_DIR/.." && pwd)"
 OVERLAY="$ARCH_DIR/overlay"
 RELENG="${RELENG:-/usr/share/archiso/configs/releng}"
-P="$ROOT/build/arch-profile"
-WORKDIR="${WORKDIR:-/var/tmp/coli-archiso-work}"
+WORK_BASE="${WORKDIR:-/var/tmp}"
 OUTDIR="${OUTDIR:-$ROOT/build/arch-out}"
 LIVE_USER=coli
 
@@ -22,17 +22,22 @@ if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
 die()  { echo "ОШИБКА: $*" >&2; exit 1; }
 warn() { echo "!! $*" >&2; }
 
-for c in mkarchiso pacman dconf awk sed python3; do
-  command -v "$c" >/dev/null 2>&1 || die "нет программы $c (поставь: sudo pacman -S --needed archiso dconf)"
+for c in grub-mkfont fc-match grub-install mkarchiso pacman dconf awk sed python3; do
+  command -v "$c" >/dev/null 2>&1 || die "нет программы $c (поставь: sudo pacman -S --needed archiso dconf python grub ttf-dejavu fontconfig)"
 done
 [ -d "$RELENG" ] || die "нет шаблона $RELENG (пакет archiso)"
 pacman -Si bash >/dev/null 2>&1 || die "база пакетов пустая: выполни sudo pacman -Syu"
-free="$(df -BG --output=avail "$(dirname "$WORKDIR")" | tail -1 | tr -dc '0-9')"
+mkdir -p -- "$WORK_BASE"
+WORK_BASE="$(realpath -- "$WORK_BASE")"
+free="$(df -BG --output=avail "$WORK_BASE" | tail -1 | tr -dc '0-9')"
 NEED_GB="${NEED_GB:-15}"
-[ "${free:-0}" -ge "$NEED_GB" ] || die "мало места в $(dirname "$WORKDIR"): свободно ${free:-0} ГБ, нужно хотя бы $NEED_GB"
+[ "${free:-0}" -ge "$NEED_GB" ] || die "мало места в $WORK_BASE: свободно ${free:-0} ГБ, нужно хотя бы $NEED_GB"
 
 echo "==> [1/8] Профиль: копия releng"
-rm -rf "$P"; mkdir -p "$ROOT/build"; cp -r "$RELENG" "$P"
+SESSION="$(mktemp -d -- "$WORK_BASE/coli.XXXXXXXX")"
+P="$SESSION/profile"
+trap 'rm -rf -- "$P"; rmdir -- "$SESSION" 2>/dev/null || echo "Рабочие файлы: $SESSION" >&2' EXIT
+cp -r "$RELENG" "$P"
 
 echo "==> [2/8] Название и метка образа"
 sed -i -e 's|^iso_name=.*|iso_name="coli-linux"|' \
@@ -50,19 +55,25 @@ mkdir -p "$P/grub"
 cp "$OVERLAY/grub/grub.cfg" "$P/grub/grub.cfg"
 [ -f "$ROOT/isofs/boot/grub/coli-bg.png" ] || die "нет фона GRUB: $ROOT/isofs/boot/grub/coli-bg.png"
 cp "$ROOT/isofs/boot/grub/coli-bg.png" "$P/grub/coli-bg.png"
+bash "$ARCH_DIR/scripts/stage-grub.sh" "$P/grub/themes"
 grep -E '^bootmodes=' "$P/profiledef.sh"
 
 echo "==> [3/8] Пакеты установщика и рабочего стола"
-while IFS= read -r line; do
-  pkg="${line%%#*}"; pkg="$(echo $pkg)"
-  [ -n "$pkg" ] || continue
-  if grep -qx -- "$pkg" "$P/packages.x86_64"; then continue; fi
-  if pacman -Si "$pkg" >/dev/null 2>&1; then
+missing=()
+while read -r pkg rest || [[ -n "$pkg" ]]; do
+  [[ -z "$pkg" || "$pkg" == \#* ]] && continue
+  [[ -z "$rest" || "$rest" == \#* ]] || die "неверная строка packages.add: $pkg $rest"
+  if ! pacman -Si -- "$pkg" >/dev/null 2>&1; then
+    missing+=("$pkg")
+  elif ! grep -Fxq -- "$pkg" "$P/packages.x86_64"; then
     echo "$pkg" >> "$P/packages.x86_64"
-  else
-    warn "пакет $pkg не найден в репозиториях, пропускаю"
   fi
 done < "$OVERLAY/packages.add"
+(( ${#missing[@]} == 0 )) || die "недоступны пакеты: ${missing[*]}"
+if [[ "${1:-}" == check ]]; then
+  echo "Зависимости и пакеты проверены"
+  exit 0
+fi
 
 # --- ФИКС КОНФЛИКТА VIRTUALBOX ---
 # Удаляем "-nox" версию (она часто идет по умолчанию в archiso) и оставляем только GUI версию
@@ -88,14 +99,20 @@ fi
 
 echo "==> [5/8] Файлы COLI поверх системы (airootfs)"
 cp -a "$OVERLAY/airootfs/." "$P/airootfs/"
+cp -a "$ARCH_DIR/midnight/." "$P/airootfs/"
+mkdir -p "$P/airootfs/usr/share/coli/grub"
+cp -r "$P/grub/themes/." "$P/airootfs/usr/share/coli/grub/"
 
 # обои пользователя берём из rootfs/ репозитория
 WP_SRC="$ROOT/rootfs/usr/share/backgrounds/coli"
 WP_DST="$P/airootfs/usr/share/backgrounds/coli"
-if ls "$WP_SRC"/*.png >/dev/null 2>&1; then
+shopt -s nullglob
+wallpapers=("$WP_SRC"/*.png)
+shopt -u nullglob
+if (( ${#wallpapers[@]} )); then
   mkdir -p "$WP_DST" "$P/airootfs/usr/share/gnome-background-properties"
   cp "$WP_SRC"/*.png "$WP_DST/"
-  [ -f "$WP_DST/wallpaper.png" ] || cp "$(ls "$WP_DST"/*.png | head -1)" "$WP_DST/wallpaper.png"
+  [ -f "$WP_DST/wallpaper.png" ] || cp "${wallpapers[0]}" "$WP_DST/wallpaper.png"
   {
     echo '<?xml version="1.0"?>'
     echo '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">'
@@ -117,18 +134,20 @@ if ls "$WP_SRC"/*.png >/dev/null 2>&1; then
   } > "$P/airootfs/usr/share/gnome-background-properties/coli-wallpapers.xml"
   echo "   обои: $(ls "$WP_SRC"/*.png | wc -l) шт."
 else
-  warn "в rootfs/usr/share/backgrounds/coli нет PNG: останется стандартный фон"
+  die "в rootfs/usr/share/backgrounds/coli нет PNG"
 fi
 
 echo "==> [6/8] Настройки GNOME и профиль установщика"
 mkdir -p "$P/airootfs/etc/dconf/db"
 dconf compile "$P/airootfs/etc/dconf/db/coli" "$OVERLAY/dconf/coli.d"
+dconf compile "$P/airootfs/etc/dconf/db/gdm" "$P/airootfs/etc/dconf/db/gdm.d"
 python3 "$ARCH_DIR/scripts/make_archinstall_defaults.py" \
   --repo-root "$ROOT" --overlay "$OVERLAY" --live-root "$P/airootfs" \
   --output "$P/airootfs/usr/share/coli/archinstall/defaults.json"
 
 echo "==> [7/8] Живой пользователь, службы, заставка"
 A="$P/airootfs/etc"
+touch "$A/group" "$A/gshadow"
 grep -q "^$LIVE_USER:" "$A/passwd"  || echo "$LIVE_USER:x:1000:1000:COLI Live:/home/$LIVE_USER:/bin/bash" >> "$A/passwd"
 grep -q "^$LIVE_USER:" "$A/group"   || echo "$LIVE_USER:x:1000:" >> "$A/group"
 grep -q "^wheel:" "$A/group"        || echo "wheel:x:998:" >> "$A/group"
@@ -173,12 +192,22 @@ sed -i '/^file_permissions=(/a\
 grep -q 'g_wheel' "$P/profiledef.sh" || warn "не удалось добавить права в profiledef.sh (file_permissions)"
 
 echo "==> [8/8] Сборка образа (долго: 15-30 минут)"
-$SUDO rm -rf "$WORKDIR"
-mkdir -p "$OUTDIR"
-$SUDO mkarchiso -v -w "$WORKDIR" -o "$OUTDIR" "$P"
-[ -z "$SUDO" ] || $SUDO chown -R "$(id -un):$(id -gn)" "$OUTDIR"
-$SUDO rm -rf "$WORKDIR"
-
-echo
-ls -lh "$OUTDIR"
-echo "Готово. Запусти образ в VirtualBox (включи EFI) и проверь вход, обои и анимацию загрузки."
+mkdir -p -- "$OUTDIR"
+mkdir "$SESSION/out"
+if [[ -n "${ISO_VERSION:-}" ]]; then
+  [[ "$ISO_VERSION" =~ ^[0-9][0-9A-Za-z._-]*$ ]] || die "неверная версия ISO"
+  printf '\niso_version="%s"\n' "$ISO_VERSION" >> "$P/profiledef.sh"
+fi
+$SUDO mkarchiso -r -v -w "$SESSION/work" -o "$SESSION/out" "$P"
+shopt -s nullglob
+images=("$SESSION/out"/coli-linux-*.iso)
+(( ${#images[@]} == 1 )) || die "ожидался один образ COLI"
+image="${images[0]}"
+name="${image##*/}"
+if [[ -n "$SUDO" ]]; then
+  sudo chown "$(id -u):$(id -g)" -- "$image"
+fi
+mv -T -- "$image" "$OUTDIR/$name"
+rmdir "$SESSION/out" || warn "проверь дополнительные файлы в $SESSION/out"
+(cd "$OUTDIR" && sha256sum "$name" > "$name.sha256" && sha256sum -c "$name.sha256")
+echo "Готово: $OUTDIR/$name"

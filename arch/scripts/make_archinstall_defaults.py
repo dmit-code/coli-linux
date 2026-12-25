@@ -42,13 +42,22 @@ def main() -> None:
 
     bundle = io.BytesIO()
     with tarfile.open(fileobj=bundle, mode="w:gz", compresslevel=9) as archive:
+        add_tree(archive, args.overlay.parent / "midnight", ".")
         for wallpaper in wallpapers:
             archive.add(wallpaper, arcname=f"usr/share/backgrounds/coli/{wallpaper.name}", recursive=False)
-        archive.add(wallpapers[0], arcname="usr/share/backgrounds/coli/wallpaper.png", recursive=False)
+        if not (wallpaper_dir / "wallpaper.png").is_file():
+            archive.add(wallpapers[0], arcname="usr/share/backgrounds/coli/wallpaper.png", recursive=False)
 
         add_tree(archive, root / "rootfs/usr/share/icons/hicolor", "usr/share/icons/hicolor")
         add_tree(archive, args.overlay / "airootfs/usr/share/icons/hicolor", "usr/share/icons/hicolor")
         archive.add(grub_background, arcname="usr/share/coli/branding/grub/coli-bg.png", recursive=False)
+        themes = args.live_root / "usr/share/coli/grub"
+        for name in ("midnight", "orbit", "vector"):
+            for resource in ("theme.txt", "background.jpg", "select_c.png", "menu.pf2"):
+                source = themes / name / resource
+                if not source.is_file():
+                    raise SystemExit(f"missing GRUB resource: {source}")
+                archive.add(source, arcname=f"usr/share/coli/grub/{name}/{resource}", recursive=False)
         archive.add(dconf_profile, arcname="etc/dconf/profile/user", recursive=False)
 
         target_dconf = dconf_file.read_text(encoding="utf-8")
@@ -69,17 +78,13 @@ def main() -> None:
         "COLI_BRANDING_TAR",
         "if command -v dconf >/dev/null 2>&1; then dconf update; fi",
         "if [ -f /etc/default/grub ] && command -v grub-mkconfig >/dev/null 2>&1; then",
-        "  install -Dm644 /usr/share/coli/branding/grub/coli-bg.png /boot/grub/coli-bg.png",
-        "  if grep -q '^GRUB_BACKGROUND=' /etc/default/grub; then",
-        "    sed -i 's|^GRUB_BACKGROUND=.*|GRUB_BACKGROUND=\"/boot/grub/coli-bg.png\"|' /etc/default/grub",
-        "  else",
-        "    printf '\\nGRUB_BACKGROUND=\"/boot/grub/coli-bg.png\"\\n' >> /etc/default/grub",
-        "  fi",
-        "  if grep -q '^GRUB_TERMINAL_OUTPUT=' /etc/default/grub; then",
-        "    sed -i 's|^GRUB_TERMINAL_OUTPUT=.*|GRUB_TERMINAL_OUTPUT=\"gfxterm\"|' /etc/default/grub",
-        "  else",
-        "    printf 'GRUB_TERMINAL_OUTPUT=\"gfxterm\"\\n' >> /etc/default/grub",
-        "  fi",
+        "  coli_theme=midnight",
+        "  theme_dir=/boot/grub/themes/coli-$coli_theme",
+        '  install -d "$theme_dir"',
+        '  install -m644 "/usr/share/coli/grub/$coli_theme/"* "$theme_dir/"',
+        "  sed -i -E '/^(GRUB_DISTRIBUTOR|GRUB_THEME|GRUB_GFXMODE|GRUB_TERMINAL_OUTPUT|GRUB_TIMEOUT_STYLE|GRUB_TIMEOUT)=/d' /etc/default/grub",
+        "  echo 'GRUB_DISTRIBUTOR=COLI' >> /etc/default/grub",
+        """  printf '\\nGRUB_THEME="%s/theme.txt"\\nGRUB_GFXMODE=1280x720,1600x900,1920x1080,auto\\nGRUB_TERMINAL_OUTPUT=gfxterm\\nGRUB_TIMEOUT_STYLE=menu\\nGRUB_TIMEOUT=10\\n' "$theme_dir" >> /etc/default/grub""",
         "  grub-mkconfig -o /boot/grub/grub.cfg",
         "fi",
         "if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -f /usr/share/icons/hicolor/index.theme ]; then",
@@ -100,7 +105,7 @@ def main() -> None:
         "network_config": {"type": "nm"},
         "services": ["NetworkManager", "gdm"],
         "audio_config": {"audio": "pipewire"},
-        "packages": ["firefox"],
+        "packages": ["firefox", "fastfetch", "gnome-software"],
         "custom_commands": [post_install],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

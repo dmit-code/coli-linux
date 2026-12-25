@@ -1,0 +1,49 @@
+title-text: ""
+desktop-color: "#030b20"
+desktop-image: "background.jpg"
+desktop-image-scale-method: "stretch"
+terminal-left: "5%"
+terminal-top: "5%"
+terminal-width: "90%"
+terminal-height: "90%"
+
++ boot_menu {
+  left = 6%
+  top = 31%
+  width = 88%
+  height = 43%
+  item_font = "DejaVu Sans Mono Regular 20"
+  item_color = "#f4f9ff"
+  selected_item_color = "#031025"
+  selected_item_pixmap_style = "select_*.png"
+  item_height = 40
+  item_padding = 4
+  item_spacing = 6
+  icon_width = 0
+  icon_height = 0
+  item_icon_space = 12
+  scrollbar = true
+}
+
++ progress_bar {
+  id = "__timeout__"
+  left = 6%
+  top = 80%
+  width = 65%
+  height = 24
+  font = "Unifont Regular 16"
+  fg_color = "#51aaff"
+  bg_color = "#122846"
+  text_color = "#ffffff"
+  text = "Boot in %d s"
+}
+
++ label {
+  left = 6%
+  top = 89%
+  width = 88%
+  height = 24
+  font = "Unifont Regular 16"
+  color = "#d6e8ff"
+  text = "[Up/Down] Select   [Enter] Boot"
+}

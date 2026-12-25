@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Установить COLI Linux
-Name[en]=Install COLI Linux
-Comment=Установка COLI Linux через понятный мастер Archinstall
-Comment[en]=Install COLI Linux with the guided Archinstall wizard
-Exec=kgx -e bash /usr/local/lib/coli/coli-installer.sh
+Name[en]=COLI Installer
+Comment=Графическая установка COLI Linux на пустой диск
+Comment[en]=Graphical COLI Linux installer for an empty disk
+Exec=/usr/bin/python3 /usr/local/lib/coli/welcome.py
 Icon=coli-linux
 Terminal=false
 StartupNotify=true

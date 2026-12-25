@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Установить COLI Linux
+Name[en]=COLI Installer
+Comment=Графическая установка COLI Linux на пустой диск
+Comment[en]=Graphical COLI Linux installer for an empty disk
+Exec=/usr/bin/python3 /usr/local/lib/coli/welcome.py
+Icon=coli-linux
+Terminal=false
+StartupNotify=true
+Categories=System;
+X-GNOME-Autostart-enabled=true
