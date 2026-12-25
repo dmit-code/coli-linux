@@ -108,3 +108,38 @@ class InstallerDefaults(unittest.TestCase):
                 path = f"boot/grub/themes/coli-{theme.lower()}/theme.txt"
                 self.assertIn(f'GRUB_THEME="./{path}"', config)
                 self.assertTrue((target / path).is_file())
+
+    def test_midnight_payload(self):
+        (self.wall / "midnight.png").write_bytes(b"midnight")
+        (self.wall / "wallpaper-a.png").write_bytes(b"alternate")
+        result = self.generate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        cfg = json.loads(self.output.read_text())
+        self.assertIn("fastfetch", cfg["packages"])
+        payload = base64.b64decode(cfg["custom_commands"][0].splitlines()[2])
+        with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+            def read(name):
+                return archive.extractfile(name).read()
+
+            self.assertEqual(read("usr/share/backgrounds/coli/wallpaper.png"), b"midnight")
+            defaults = read("etc/dconf/db/coli.d/00-coli").decode()
+            ext = "usr/share/gnome-shell/extensions/midnight@coli.linux/"
+            self.assertIn(json.loads(read(ext + "metadata.json"))["uuid"], defaults)
+            self.assertIn("icon-theme='COLI'", defaults)
+            for path in ["extension.js", "stylesheet.css", "edit.svg", "folder.svg",
+                         "settings.svg", "web.svg", "store.svg", "terminal.svg"]:
+                self.assertTrue(read(ext + path))
+            self.assertTrue(read("usr/share/icons/COLI/index.theme"))
+            self.assertTrue(read("etc/skel/.config/gtk-4.0/gtk.css"))
+            ff = json.loads(read("etc/skel/.config/fastfetch/config.jsonc"))
+            self.assertTrue(read(ff["logo"]["source"].lstrip("/")))
+            self.assertIn("packages", ff["modules"])
+            self.assertTrue(read("etc/dconf/db/gdm.d/10-coli"))
+            self.assertTrue(read("usr/share/icons/hicolor/scalable/apps/coli-linux.svg"))
+
+    def test_midnight_icons(self):
+        from xml.etree import ElementTree
+        for path in (ROOT / "arch/midnight").rglob("*.svg"):
+            with self.subTest(path=path):
+                self.assertEqual(ElementTree.parse(path).getroot().tag,
+                                 "{http://www.w3.org/2000/svg}svg")

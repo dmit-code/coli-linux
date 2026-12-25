@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main, codex/midnight-desktop]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -20,10 +20,21 @@ jobs:
           persist-credentials: false
       - name: Check shell syntax and installer defaults
         run: |
-          for file in build.sh arch/build.sh arch/overlay/airootfs/usr/local/lib/coli/coli-installer.sh; do
+          node --input-type=module --check < arch/midnight/usr/share/gnome-shell/extensions/midnight@coli.linux/extension.js
+          for file in tests/midnight-live.sh build.sh arch/build.sh arch/overlay/airootfs/usr/local/lib/coli/coli-installer.sh; do
             bash -n "$file"
           done
           python3 -m unittest discover -s tests -v
+      - name: Check Fastfetch on Arch Linux
+        run: |
+          docker run --rm -v "$PWD/arch/midnight:/theme:ro" archlinux:base bash -euc '
+            pacman -Syu --noconfirm --needed fastfetch >/dev/null
+            install -Dm644 /theme/usr/share/coli/orbit.txt /usr/share/coli/orbit.txt
+            export HOME=/theme/etc/skel
+            fastfetch --pipe true --show-errors > /tmp/summary
+            cat /tmp/summary
+            grep -q "COLI Linux" /tmp/summary
+          '
       - name: Check the real branding assets
         run: |
           sudo apt-get update -qq
@@ -111,11 +122,13 @@ jobs:
           retention-days: 7
 
       - name: Capture the diskless GNOME desktop
+        if: github.event_name == 'workflow_dispatch'
         run: |
           sudo apt-get install -y acl
           if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           bash tests/midnight-live.sh build/arch-out/*.iso
       - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: midnight-live
           path: ${{ runner.temp }}/captures/*.png
