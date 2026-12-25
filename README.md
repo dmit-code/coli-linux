@@ -39,6 +39,16 @@ The final step embeds the official interactive Archinstall text interface in a V
 
 Defaults include GNOME, GDM, GRUB, PipeWire, and Firefox. The build script generates the Archinstall configuration and bundles available COLI wallpapers, icons, GNOME settings, and GRUB branding for the installed system.
 
+### Live wizard preview
+
+Screens captured by the GTK integration test with the repository's artwork. The test uses a mock terminal command and makes no disk changes.
+
+| Welcome | Desktop |
+| --- | --- |
+| ![Welcome](assets/welcome/01-welcome.png) | ![Wallpaper and accent](assets/welcome/02-style.png) |
+| **System settings** | **Review** |
+| ![Applications and timezone](assets/welcome/03-system.png) | ![Review before launching Archinstall](assets/welcome/04-review.png) |
+
 ## Boot and branding
 
 - GRUB boots the ISO in UEFI mode; Syslinux is retained for legacy BIOS.
