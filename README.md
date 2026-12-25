@@ -33,7 +33,9 @@ Pull requests run shell and installer checks. Pushes to main and manual runs bui
 
 ## Installer
 
-The “Install COLI Linux” launcher shows a short guide and then starts the official interactive Archinstall flow in a terminal. The installer keeps disk selection, partitioning, user creation, and passwords under the user's control. **Review the target disk carefully before confirming partitioning.**
+**COLI Welcome** opens in the live GNOME session. The Russian-language GTK 4 wizard previews wallpapers and accent colors, sets a hostname and timezone, and offers optional applications. Choose “Попробовать COLI” to explore the live desktop. Reopen the wizard from GNOME Favorites.
+
+The final step embeds the official interactive Archinstall text interface in a VTE terminal. Disk selection, partitioning, users and passwords stay in Archinstall. **Review the target disk carefully before confirming partitioning.** The text-only fallback is `bash /usr/local/lib/coli/coli-installer.sh`.
 
 Defaults include GNOME, GDM, GRUB, PipeWire, and Firefox. The build script generates the Archinstall configuration and bundles available COLI wallpapers, icons, GNOME settings, and GRUB branding for the installed system.
 
