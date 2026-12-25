@@ -1,5 +1,7 @@
 """Exercise GTK and a harmless child process on a virtual display."""
 from pathlib import Path
+import os
+import subprocess
 import sys
 import time
 
@@ -14,18 +16,35 @@ app.register(None)
 ui.activate(app)
 win = app.get_active_window()
 assert win and win.names
+def snapshot(name):
+    if not os.environ.get("COLI_PREVIEWS"):
+        return
+    target = Path(os.environ["COLI_PREVIEWS"])
+    target.mkdir(parents=True, exist_ok=True)
+    context = ui.GLib.MainContext.default()
+    deadline = time.monotonic() + 0.7
+    while time.monotonic() < deadline:
+        context.iteration(False)
+        time.sleep(0.005)
+    subprocess.run(["import", "-window", "root", "-trim", "+repage", str(target / name)], check=True)
+
+
+snapshot("01-welcome.png")
 win.advance()
 win.wp.set_selected(len(win.names) - 1)
 win.accent.set_selected(1)
+snapshot("02-style.png")
 win.advance()
 win.host.set_text("bad name")
 win.advance()
 assert win.page == 2 and win.message.get_text()
 win.host.set_text("coli-ci")
+snapshot("03-system.png")
 win.advance()
 assert win.page == 3 and not win.next.get_sensitive()
 win.accept.set_active(True)
 assert win.next.get_sensitive()
+snapshot("04-review.png")
 win.previous()
 assert win.page == 2
 win.terminal(["/bin/sh", "-c", "echo COLI; exit 7"])
