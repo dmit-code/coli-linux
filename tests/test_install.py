@@ -42,3 +42,20 @@ class Install(unittest.TestCase):
         with patch.object(worker, "call", return_value="ext4"):
             with self.assertRaises(ValueError):
                 worker.check_empty("/dev/vda")
+
+    def test_target_agent_cleanup(self):
+        import tempfile
+        from unittest.mock import call
+        with tempfile.TemporaryDirectory() as tmp, patch.object(worker, "call") as run:
+            root = Path(tmp)
+            keyring = root / "etc/pacman.d/gnupg"
+            keyring.mkdir(parents=True)
+            expected = [call("pacstrap", "-K", str(root), "base"),
+                        call("gpgconf", "--homedir", str(keyring), "--kill", "gpg-agent")]
+            worker.bootstrap(root, ["base"])
+            self.assertEqual(run.call_args_list, expected)
+            run.reset_mock()
+            run.side_effect = [RuntimeError("bootstrap failed"), None]
+            with self.assertRaises(RuntimeError):
+                worker.bootstrap(root, ["base"])
+            self.assertEqual(run.call_args_list, expected)

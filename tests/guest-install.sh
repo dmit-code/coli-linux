@@ -15,7 +15,6 @@ nm-online -q -t 90
 echo "Preparing keyring"
 systemctl start pacman-init.service || test -s /etc/pacman.d/gnupg/pubring.gpg
 cd /run
-cp /sys/firmware/qemu_fw_cfg/by_name/opt/worker/raw installer.py
 test -s /usr/local/lib/coli/installer.py
 export PYTHONPATH=/usr/local/lib/coli
 python3 -u - <<'PY'
