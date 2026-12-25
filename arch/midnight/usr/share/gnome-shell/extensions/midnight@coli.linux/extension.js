@@ -23,13 +23,18 @@ export default class Midnight extends Extension {
         watch(this._apps, 'installed-changed', () => this._populate());
         watch(this._apps, 'app-state-changed', () => this._refresh());
         watch(Main.layoutManager, 'monitors-changed', () => this._place());
+        // Shell can animate directly into Overview without emitting 'showing'.
+        watch(Main.layoutManager, 'startup-complete', () => Main.overview.hide());
+        watch(Main.layoutManager.overviewGroup, 'notify::visible', () => {
+            this._dock.visible = !Main.layoutManager.overviewGroup.visible;
+        });
         watch(Main.overview, 'showing', () => this._dock.hide());
         watch(Main.overview, 'hidden', () => this._dock.show());
         watch(this._dock, 'notify::width', () => this._place());
         watch(this._dock, 'notify::height', () => this._place());
         Main.layoutManager.addChrome(this._dock, {affectsStruts: true, trackFullscreen: true});
         this._populate();
-        if (Main.overview.visible)
+        if (Main.overview.visible || Main.layoutManager.overviewGroup.visible)
             this._dock.hide();
     }
 

@@ -7,10 +7,14 @@ cd "$out"
 {
   sleep 115
   echo 'screendump welcome.ppm'
+  echo 'sendkey esc'
+  sleep 3
   echo 'sendkey alt-f4'
   sleep 4
   echo 'screendump desktop.ppm'
-  echo 'sendkey meta_l-e'
+  echo 'sendkey alt-f2'
+  sleep 2
+  for k in n a u t i l u s ret; do echo "sendkey $k"; sleep 0.3; done
   sleep 9
   echo 'screendump files.ppm'
   echo 'sendkey alt-f4'
@@ -24,7 +28,7 @@ cd "$out"
   echo 'screendump orbit.ppm'
   sleep 1
   echo quit
-} | timeout 185 qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu max -smp 2 -m 4096 \
+} | timeout 210 qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu max -smp 2 -m 4096 \
   -vga std -display none -monitor stdio -nic none -boot d -cdrom "$iso" \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd >/dev/null
