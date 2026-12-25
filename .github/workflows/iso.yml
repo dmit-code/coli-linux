@@ -30,8 +30,9 @@ jobs:
           docker run --rm -v "$PWD/arch/midnight:/theme:ro" archlinux:base bash -euc '
             pacman -Syu --noconfirm --needed fastfetch >/dev/null
             install -Dm644 /theme/usr/share/coli/orbit.txt /usr/share/coli/orbit.txt
-            export HOME=/theme/etc/skel
-            fastfetch --pipe true --show-errors > /tmp/summary
+            install -Dm644 /theme/etc/skel/.config/fastfetch/config.jsonc /root/.config/fastfetch/config.jsonc
+            fastfetch --config /root/.config/fastfetch/config.jsonc --pipe true
+            fastfetch --pipe true > /tmp/summary
             cat /tmp/summary
             grep -q "COLI Linux" /tmp/summary
           '
