@@ -13,7 +13,7 @@
 
 ## Overview
 
-COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI branding, and an interactive Archinstall flow.
+COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI branding, and a graphical GTK 4 installer.
 
 ## Build
 

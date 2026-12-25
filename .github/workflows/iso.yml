@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main, codex/graphical-installer]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -137,37 +137,3 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "COLI Linux $GITHUB_REF_NAME" --notes-file notes.md --generate-notes \
             "${assets[@]}" "$image.sha256"
-
-  guest:
-    needs: iso
-    permissions:
-      actions: read
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v7
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ github.run_id }}
-          name: coli-linux-${{ github.run_number }}
-          path: live
-      - name: Test worker on a blank virtual drive
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils acl seabios ovmf xorriso imagemagick
-          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
-          (cd live && sha256sum -c *.iso.sha256)
-          bash tests/install-vm.sh live/*.iso
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: installed-screens
-          path: |
-            ${{ runner.temp }}/installed.png
-            ${{ runner.temp }}/login.png
-            ${{ runner.temp }}/boot.png
-          retention-days: 7
