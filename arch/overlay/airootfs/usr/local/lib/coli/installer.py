@@ -139,6 +139,8 @@ def install(req):
             raise ValueError(f"В образе нет {cmd}.")
     if user in {line.split(":")[0] for line in Path("/etc/passwd").read_text().splitlines()} - {"coli"}:
         raise ValueError("Это имя занято системной службой.")
+    if not os.path.isdir("/run/archiso"):
+        raise ValueError("Запусти установщик из Live-сессии COLI.")
     emit(3, "Проверка зеркал и пакетов")
     call("pacman", "-Sy", "--noconfirm", timeout=180)
     call("pacman", "-Sp", "--noconfirm", *packages, timeout=90)
@@ -181,6 +183,7 @@ def install(req):
 
         inside("ln", "-sf", "/usr/share/zoneinfo/" + cfg["timezone"], "/etc/localtime")
         inside("locale-gen")
+        inside("mkinitcpio", "-P")
         inside("systemctl", "enable", "NetworkManager", "gdm")
         emit(78, "Создание учётной записи")
         inside("useradd", "-m", "-G", "wheel", "-s", "/bin/bash", user)
@@ -217,7 +220,8 @@ def main():
             install(json.load(sys.stdin))
     except subprocess.CalledProcessError as error:
         # Never echo command input, passwords, or raw subprocess output.
-        emit(-1, f"Ошибка {error.cmd[0]} (код {error.returncode}). Проверь сеть, разметку и свободное место.")
+        tool = error.cmd[2] if error.cmd[0] == "arch-chroot" else error.cmd[0]
+        emit(-1, f"Ошибка {tool} (код {error.returncode}). Проверь сеть, разметку и свободное место.")
         return 1
     except ValueError as error:
         emit(-1, str(error))
