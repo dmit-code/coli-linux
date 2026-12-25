@@ -29,6 +29,12 @@ jobs:
           python3 arch/scripts/make_archinstall_defaults.py --repo-root . --overlay arch/overlay \
             --live-root arch/overlay/airootfs --output "$RUNNER_TEMP/defaults.json"
 
+      - name: Smoke test GTK4 and VTE without running an installer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-vte-3.91 xvfb xauth dbus-x11
+          timeout 40s xvfb-run -a dbus-run-session -- /usr/bin/python3 tests/gtk_smoke.py "$RUNNER_TEMP/defaults.json"
+
   iso:
     needs: checks
     if: github.event_name != 'pull_request'
