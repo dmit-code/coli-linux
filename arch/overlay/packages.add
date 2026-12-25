@@ -56,3 +56,9 @@ plymouth
 
 # гостевые добавления, если запускаешь образ в VirtualBox
 virtualbox-guest-utils
+
+# COLI Welcome
+python
+python-gobject
+gtk4
+vte4
