@@ -38,5 +38,14 @@ grep -q '/home' /mnt/etc/fstab
 grep -q 'wallpaper-a.png' /mnt/etc/dconf/db/coli.d/90-personal
 test -s /mnt/boot/vmlinuz-linux
 test -s /mnt/boot/initramfs-linux.img
+test -s /mnt/usr/share/gnome-shell/extensions/midnight@coli.linux/extension.js
+test -s /mnt/usr/share/coli/orbit.txt
+test -x /mnt/usr/bin/fastfetch
+test -s /mnt/etc/dconf/db/gdm
+mount -o ro /dev/vda3 /mnt/home
+for file in gtk-4.0/gtk.css fastfetch/config.jsonc; do
+    cmp "/mnt/etc/skel/.config/$file" "/mnt/home/colitest/.config/$file"
+done
+umount /mnt/home
 umount /mnt
 echo COLI_GUEST_PASS

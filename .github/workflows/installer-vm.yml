@@ -1,15 +1,8 @@
 name: Disposable installer VM
 on:
-  workflow_dispatch:
-    inputs:
-      run_id:
-        description: ISO build run ID
-        required: true
-        type: string
-      artifact_name:
-        description: ISO artifact name (coli-linux-<build number>)
-        required: true
-        type: string
+  push:
+    branches: [codex/midnight-desktop]
+    paths: ['.github/workflows/installer-vm.yml']
 permissions:
   contents: read
   actions: read
@@ -24,8 +17,8 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ inputs.run_id }}
-          name: ${{ inputs.artifact_name }}
+          run-id: 51793567371
+          name: coli-linux-42
           path: live
       - name: Test worker on a blank virtual drive
         run: |
