@@ -1,0 +1,25 @@
+#panel { background-color: rgba(2, 9, 26, 0.96); color: #f3f8ff; }
+.coli-dock {
+  background-color: rgba(3, 14, 36, 0.96);
+  border: 1px solid #45bcff;
+  border-radius: 17px;
+  padding: 2px 12px 0;
+  margin-bottom: 12px;
+  spacing: 8px;
+}
+.coli-launcher {
+  padding: 9px 13px 7px;
+  border-radius: 11px;
+  border-bottom: 3px solid transparent;
+}
+.coli-launcher:hover, .coli-launcher:focus { background-color: #123766; }
+.coli-launcher:active { background-color: #175a9a; }
+.coli-running { border-bottom-color: #43cdff; }
+.quick-settings, .calendar, .popup-menu-content {
+  background-color: #0c1932;
+  color: #f1f6ff;
+  border: 1px solid #334d72;
+}
+.quick-toggle { background-color: #223451; color: white; }
+.quick-toggle:hover { background-color: #304973; }
+.quick-toggle:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }

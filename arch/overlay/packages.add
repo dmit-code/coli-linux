@@ -67,3 +67,7 @@ arch-install-scripts
 dosfstools
 e2fsprogs
 util-linux
+
+# Midnight
+fastfetch
+gnome-software

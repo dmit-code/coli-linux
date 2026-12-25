@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Capture a Live session on a diskless machine. Run inside a fresh CI runner.
+set -euo pipefail
+out="${RUNNER_TEMP:?}"
+iso="$(realpath "$1")"
+cd "$out"
+{
+  sleep 115
+  echo 'screendump welcome.ppm'
+  echo 'sendkey alt-f4'
+  sleep 4
+  echo 'screendump desktop.ppm'
+  echo 'sendkey meta_l-e'
+  sleep 9
+  echo 'screendump files.ppm'
+  echo 'sendkey alt-f4'
+  sleep 3
+  echo 'sendkey alt-f2'
+  sleep 2
+  for k in k g x ret; do echo "sendkey $k"; sleep 0.3; done
+  sleep 9
+  for k in f a s t f e t c h ret; do echo "sendkey $k"; sleep 0.25; done
+  sleep 6
+  echo 'screendump orbit.ppm'
+  sleep 1
+  echo quit
+} | timeout 185 qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu max -smp 2 -m 4096 \
+  -vga std -display none -monitor stdio -nic none -boot d -cdrom "$iso" \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+  -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd >/dev/null
+mkdir -p captures
+for name in welcome desktop files orbit; do convert "$name.ppm" "captures/$name.png"; done

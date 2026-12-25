@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/midnight-desktop]
     tags: ['v*']
   workflow_dispatch:
 
@@ -109,6 +109,16 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      - name: Capture the diskless GNOME desktop
+        run: |
+          sudo apt-get install -y acl
+          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          bash tests/midnight-live.sh build/arch-out/*.iso
+      - uses: actions/upload-artifact@v6
+        with:
+          name: midnight-live
+          path: ${{ runner.temp }}/captures/*.png
 
   release:
     needs: iso

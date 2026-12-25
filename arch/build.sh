@@ -99,6 +99,7 @@ fi
 
 echo "==> [5/8] Файлы COLI поверх системы (airootfs)"
 cp -a "$OVERLAY/airootfs/." "$P/airootfs/"
+cp -a "$ARCH_DIR/midnight/." "$P/airootfs/"
 mkdir -p "$P/airootfs/usr/share/coli/grub"
 cp -r "$P/grub/themes/." "$P/airootfs/usr/share/coli/grub/"
 
@@ -139,6 +140,7 @@ fi
 echo "==> [6/8] Настройки GNOME и профиль установщика"
 mkdir -p "$P/airootfs/etc/dconf/db"
 dconf compile "$P/airootfs/etc/dconf/db/coli" "$OVERLAY/dconf/coli.d"
+dconf compile "$P/airootfs/etc/dconf/db/gdm" "$P/airootfs/etc/dconf/db/gdm.d"
 python3 "$ARCH_DIR/scripts/make_archinstall_defaults.py" \
   --repo-root "$ROOT" --overlay "$OVERLAY" --live-root "$P/airootfs" \
   --output "$P/airootfs/usr/share/coli/archinstall/defaults.json"
