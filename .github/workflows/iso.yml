@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main, codex/grub-themes]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -34,7 +34,6 @@ jobs:
 
       - name: Smoke test GTK4 and VTE without running an installer
         run: |
-          sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-vte-3.91 xvfb xauth dbus-x11 imagemagick
           cp /usr/share/icons/hicolor/index.theme arch/overlay/airootfs/usr/share/icons/hicolor/
           export COLI_PREVIEWS="$RUNNER_TEMP/preview"

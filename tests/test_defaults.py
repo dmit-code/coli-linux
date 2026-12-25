@@ -67,3 +67,44 @@ class InstallerDefaults(unittest.TestCase):
                     self.assertEqual(archive.extractfile(name).read(), expected)
                     defaults = archive.extractfile("etc/dconf/db/coli.d/00-coli").read()
                     self.assertNotIn(b"coli-install.desktop", defaults)
+
+    def test_installed_theme_selection(self):
+        sys.path.insert(0, str(ROOT / "arch/overlay/airootfs/usr/local/lib/coli"))
+        from coli_settings import configure, THEMES
+
+        (self.wall / "wallpaper.png").write_bytes(b"background")
+        result = self.generate()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        base = json.loads(self.output.read_text(encoding="utf-8"))
+        args = (base, "coli", "UTC", [], "blue", "wallpaper.png", self.wall)
+        with self.assertRaises(ValueError):
+            configure(*args, theme="../unknown")
+        for theme in THEMES:
+            with self.subTest(theme=theme):
+                command = configure(*args, theme=theme)["custom_commands"][0]
+                data = base64.b64decode(command.splitlines()[2], validate=True)
+                target = self.root / theme
+                target.mkdir()
+                # Only copy known fixture files into this temporary target.
+                with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+                    for resource in ("theme.txt", "background.jpg", "select_c.png", "menu.pf2"):
+                        path = f"usr/share/coli/grub/{theme.lower()}/{resource}"
+                        file = target / path
+                        file.parent.mkdir(parents=True, exist_ok=True)
+                        file.write_bytes(archive.extractfile(path).read())
+                defaults = target / "etc/default/grub"
+                defaults.parent.mkdir(parents=True)
+                defaults.write_text('GRUB_THEME=old\nGRUB_TIMEOUT=0\nKEEP=yes\n')
+                # Exercise the generated shell fragment with relative paths and no real bootloader.
+                fragment = command[command.index("  coli_theme="):command.index("  grub-mkconfig")]
+                for prefix in ("/boot/grub", "/usr/share", "/etc/default"):
+                    fragment = fragment.replace(prefix, "." + prefix)
+                for _ in range(2):
+                    subprocess.run(["bash", "-eu"], cwd=target, input=fragment, text=True, check=True)
+                config = defaults.read_text()
+                self.assertEqual(config.count("GRUB_THEME="), 1)
+                self.assertIn("KEEP=yes", config)
+                self.assertIn("GRUB_TIMEOUT=10", config)
+                path = f"boot/grub/themes/coli-{theme.lower()}/theme.txt"
+                self.assertIn(f'GRUB_THEME="./{path}"', config)
+                self.assertTrue((target / path).is_file())
