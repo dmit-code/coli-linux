@@ -13,7 +13,7 @@
 
 ## Overview
 
-COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI branding, and an interactive Archinstall flow.
+COLI Linux is an Arch-based live ISO customized with the GNOME desktop, COLI branding, and a graphical GTK 4 installer.
 
 ## Build
 
@@ -33,28 +33,30 @@ Pull requests run shell and installer checks. Pushes to main and manual runs bui
 
 ## Installer
 
-**COLI Welcome** opens in the live GNOME session. The Russian-language GTK 4 wizard previews wallpapers, accent colors and GRUB themes, sets a hostname and timezone, and offers optional applications. Choose “Попробовать COLI” to explore the live desktop. Reopen the wizard from GNOME Favorites.
+**COLI Installer** runs in the live GNOME session. Its eight Russian-language GTK 4 screens take you from desktop and boot theme previews through partitioning, account creation and installation progress. Choose “Попробовать COLI” to explore the live desktop. Reopen the wizard from GNOME Favorites.
 
-The final step embeds the official interactive Archinstall text interface in a VTE terminal. Disk selection, partitioning, users and passwords stay in Archinstall. **Review the target disk carefully before confirming partitioning.** The text-only fallback is `bash /usr/local/lib/coli/coli-installer.sh`.
+**Use an empty, disposable virtual disk for testing.** The graphical installer requires x86-64 UEFI, internet access and an unpartitioned internal drive of at least 32 GiB. It creates a new GPT, a 1 GiB EFI partition and an ext4 root. A separate ext4 home is available on drives of at least 48 GiB. No dual boot, disk encryption or partition resizing in this mode.
 
-Defaults include GNOME, GDM, GRUB, PipeWire, and Firefox. The build script generates the Archinstall configuration and bundles available COLI wallpapers, icons, GNOME settings, and GRUB branding for the installed system.
+Verify the disk, type its full device path, check the confirmation box and click Install. Formatting destroys existing data. The installer uses pacstrap, configures GNOME, GRUB, PipeWire and NetworkManager, then applies the selected COLI branding. The text fallback remains available separately with `bash /usr/local/lib/coli/coli-installer.sh`.
 
 ### Live wizard preview
 
-Screens captured by the GTK integration test with the repository's artwork. The test uses a mock terminal command and makes no disk changes.
+GTK integration tests capture the following screens on a virtual display with a mock disk and simulated progress.
 
 | Welcome | Desktop |
 | --- | --- |
 | ![Welcome](assets/welcome/01-welcome.png) | ![Wallpaper and accent](assets/welcome/02-style.png) |
-| **System settings** | **Review** |
-| ![Applications and timezone](assets/welcome/03-system.png) | ![Review before launching Archinstall](assets/welcome/04-review.png) |
-
-![Theme selection in COLI Welcome](assets/welcome/grub.png)
+| **Boot theme** | **System settings** |
+| ![Boot](assets/welcome/grub.png) | ![Applications and timezone](assets/welcome/03-system.png) |
+| **Disk layout** | **Administrator** |
+| ![Disk](assets/welcome/disk.png) | ![Account](assets/welcome/account.png) |
+| **Review** | **Progress** |
+| ![Confirmation](assets/welcome/04-review.png) | ![Progress](assets/welcome/progress.png) |
 
 ## Boot and branding
 
 - GRUB boots the ISO in UEFI mode; Syslinux is retained for legacy BIOS.
-- The UEFI live image uses **Midnight**. In COLI Welcome, choose **Загрузка** to select the installed GRUB theme. The text launcher defaults to Midnight.
+- The UEFI live image uses **Midnight**. In COLI Installer, choose **Загрузка** to select the installed GRUB theme. The text launcher defaults to Midnight.
 - The images below are real GRUB screens from a diskless QEMU test with sample entries. Installed entries follow the system configuration. The normal timeout is ten seconds.
 - GNOME defaults are configured through `dconf`.
 

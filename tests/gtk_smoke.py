@@ -1,9 +1,10 @@
-"""Exercise GTK and a harmless child process on a virtual display."""
+"""Exercise the graphical workflow on a virtual display, with a stub worker."""
 from pathlib import Path
 import os
 import subprocess
 import sys
 import time
+from unittest.mock import patch
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "arch/overlay/airootfs/usr/local/lib/coli"))
@@ -50,21 +51,49 @@ win.host.set_text("bad name")
 win.advance()
 assert win.page == 3 and win.message.get_text()
 win.host.set_text("coli-ci")
+def scan():
+    win.devices = [dict(path="/dev/vda", size=64 * (1024**3), model="QEMU Virtual Disk", serial="COLI-TEST")]
+    win.drive.set_model(ui.Gtk.StringList.new(["Выбери диск", ui.installer.describe(win.devices[0])]))
+    win.drive.set_selected(0)
+
+win.scan = scan
 win.advance()
-assert win.page == 4 and not win.next.get_sensitive()
+win.advance()
+assert win.page == 4 and win.message.get_text()
+win.drive.set_selected(1)
+win.layout.set_selected(1)
+win.message.set_text("")
+snapshot("05-disk.png")
+win.advance()
+win.login.set_text("dmit")
+win.password.set_text("mock-only-example")
+win.advance()
+assert win.page == 5 and win.message.get_text()
+win.repeat.set_text("mock-only-example")
+win.message.set_text("")
+snapshot("06-account.png")
+win.advance()
+assert win.page == 6 and not win.next.get_sensitive()
 win.accept.set_active(True)
+win.confirm.set_text("/dev/vdb")
+assert not win.next.get_sensitive()
+win.confirm.set_text("/dev/vda")
 assert win.next.get_sensitive()
-snapshot("05-review.png")
 win.previous()
-assert win.page == 3
-win.terminal(["/bin/sh", "-c", "echo COLI; exit 7"])
-deadline = time.monotonic() + 10
-context = ui.GLib.MainContext.default()
-while win.running and time.monotonic() < deadline:
-    context.iteration(False)
-    time.sleep(0.01)
-assert "кодом 7" in win.status.get_text(), win.status.get_text()
-win.restore()
-assert not win.running and win.body.get_visible()
+win.advance()
+assert not win.next.get_sensitive() and not win.confirm.get_text()
+win.accept.set_active(True)
+win.confirm.set_text("/dev/vda")
+snapshot("07-review.png")
+with patch.object(ui.threading, "Thread") as thread:
+    win.advance()
+    thread.return_value.start.assert_called_once()
+    request = thread.call_args.kwargs["args"][0]
+    assert request["confirm"] == "/dev/vda" and request["theme"] == "Vector"
+    assert win.page == 7 and win.running and not win.password.get_text()
+    win.report(70, "Настройка системы и сети")
+    snapshot("08-progress.png")
+    win.finish(True, "Тест интерфейса завершён.")
+    assert not win.running and win.bar.get_fraction() == 1
 win.close()
-print("Welcome, review gate and VTE child status OK")
+print("Graphical installer, confirmation gate and mock progress OK")

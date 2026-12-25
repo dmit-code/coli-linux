@@ -61,4 +61,9 @@ virtualbox-guest-utils
 python
 python-gobject
 gtk4
-vte4
+
+# Graphical installation backend
+arch-install-scripts
+dosfstools
+e2fsprogs
+util-linux
