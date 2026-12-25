@@ -42,6 +42,7 @@ def main() -> None:
 
     bundle = io.BytesIO()
     with tarfile.open(fileobj=bundle, mode="w:gz", compresslevel=9) as archive:
+        add_tree(archive, args.overlay.parent / "midnight", ".")
         for wallpaper in wallpapers:
             archive.add(wallpaper, arcname=f"usr/share/backgrounds/coli/{wallpaper.name}", recursive=False)
         if not (wallpaper_dir / "wallpaper.png").is_file():
@@ -81,7 +82,8 @@ def main() -> None:
         "  theme_dir=/boot/grub/themes/coli-$coli_theme",
         '  install -d "$theme_dir"',
         '  install -m644 "/usr/share/coli/grub/$coli_theme/"* "$theme_dir/"',
-        "  sed -i -E '/^(GRUB_THEME|GRUB_GFXMODE|GRUB_TERMINAL_OUTPUT|GRUB_TIMEOUT_STYLE|GRUB_TIMEOUT)=/d' /etc/default/grub",
+        "  sed -i -E '/^(GRUB_DISTRIBUTOR|GRUB_THEME|GRUB_GFXMODE|GRUB_TERMINAL_OUTPUT|GRUB_TIMEOUT_STYLE|GRUB_TIMEOUT)=/d' /etc/default/grub",
+        "  echo 'GRUB_DISTRIBUTOR=COLI' >> /etc/default/grub",
         """  printf '\\nGRUB_THEME="%s/theme.txt"\\nGRUB_GFXMODE=1280x720,1600x900,1920x1080,auto\\nGRUB_TERMINAL_OUTPUT=gfxterm\\nGRUB_TIMEOUT_STYLE=menu\\nGRUB_TIMEOUT=10\\n' "$theme_dir" >> /etc/default/grub""",
         "  grub-mkconfig -o /boot/grub/grub.cfg",
         "fi",
@@ -103,7 +105,7 @@ def main() -> None:
         "network_config": {"type": "nm"},
         "services": ["NetworkManager", "gdm"],
         "audio_config": {"audio": "pipewire"},
-        "packages": ["firefox"],
+        "packages": ["firefox", "fastfetch", "gnome-software"],
         "custom_commands": [post_install],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

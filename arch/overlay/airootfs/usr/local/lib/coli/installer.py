@@ -16,7 +16,7 @@ SHARE = Path("/usr/share/coli")
 WALL = Path("/usr/share/backgrounds/coli")
 GIB = 1024**3
 LAYOUTS = ("Один раздел системы", "Отдельный раздел /home")
-PACKAGES = """base linux linux-firmware grub efibootmgr dosfstools sudo networkmanager
+PACKAGES = """base fastfetch gnome-software linux linux-firmware grub efibootmgr dosfstools sudo networkmanager
 gnome-shell gnome-session gdm gnome-control-center gnome-keyring nautilus gnome-console
 gnome-text-editor gnome-settings-daemon xdg-desktop-portal-gnome xdg-user-dirs
 pipewire pipewire-pulse pipewire-alsa wireplumber noto-fonts noto-fonts-emoji dconf
@@ -195,7 +195,14 @@ def install(req):
         inside("locale-gen")
         inside("mkinitcpio", "-P")
         inside("systemctl", "enable", "NetworkManager", "gdm")
-        emit(78, "Создание учётной записи")
+        emit(78, "Установка загрузчика GRUB")
+        inside("grub-install", "--target=x86_64-efi", "--efi-directory=/efi",
+               "--bootloader-id=COLI", "--removable", "--no-nvram")
+        emit(85, "Применение темы и обоев")
+        for script in cfg["custom_commands"]:
+            inside("/bin/bash", "-se", data=script)
+        # Install /etc/skel before useradd copies the new profile.
+        emit(93, "Создание учётной записи")
         inside("useradd", "-m", "-G", "wheel", "-s", "/bin/bash", user)
         inside("chpasswd", data=user + ":" + password + "\n")
         inside("passwd", "-l", "root")
@@ -203,12 +210,6 @@ def install(req):
         rule.write_text("%wheel ALL=(ALL:ALL) ALL\n")
         rule.chmod(0o440)
         inside("visudo", "-cf", "/etc/sudoers")
-        emit(85, "Установка загрузчика GRUB")
-        inside("grub-install", "--target=x86_64-efi", "--efi-directory=/efi",
-               "--bootloader-id=COLI", "--removable", "--no-nvram")
-        emit(93, "Применение темы и обоев")
-        for script in cfg["custom_commands"]:
-            inside("/bin/bash", "-se", data=script)
         if not (root / "efi/EFI/BOOT/BOOTX64.EFI").is_file() or not (root / "boot/grub/grub.cfg").is_file():
             raise ValueError("Не найдены файлы загрузчика.")
         emit(98, "Сохранение изменений")

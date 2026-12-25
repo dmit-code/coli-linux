@@ -1,0 +1,14 @@
+{
+  "logo": {
+    "type": "file",
+    "source": "/usr/share/coli/orbit.txt",
+    "color": {"1":"94", "2":"97", "3":"96"},
+    "padding": {"top":1,"right":3}
+  },
+  "display": {"color":{"keys":"96","title":"96"}},
+  "modules": [
+    "title", "separator",
+    {"type":"os","format":"COLI Linux"},
+    {"type":"de","key":"DE"}, {"type":"wm","key":"WM"}, "theme", "icons", "kernel", "uptime", "packages", "shell", {"type":"display","key":"Resolution","format":"{1}x{2}"}
+  ]
+}
