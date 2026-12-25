@@ -1,0 +1,36 @@
+name: Disposable installer VM
+on:
+  push:
+    branches: [codex/graphical-installer]
+    paths: ['tests/guest-install.sh', 'tests/install-vm.sh', '.github/workflows/installer-vm.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51726856685
+          name: coli-linux-19
+          path: live
+      - name: Test worker on a blank virtual drive
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils acl seabios ovmf xorriso imagemagick
+          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          (cd live && sha256sum -c *.iso.sha256)
+          bash tests/install-vm.sh live/*.iso
+      - uses: actions/upload-artifact@v6
+        with:
+          name: installed-screens
+          path: |
+            ${{ runner.temp }}/installed.png
+            ${{ runner.temp }}/login.png
+          retention-days: 7
