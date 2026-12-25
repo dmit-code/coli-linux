@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Executed only in a QEMU guest via systemd.run, never added to the live filesystem.
 set -eu
-exec >/dev/ttyS0 2>&1
+exec >/dev/ttyS1 2>&1
 echo COLI_GUEST_START
+plymouth quit || true
 trap 'echo "Guest step failed at line $LINENO"' ERR
 udevadm settle
 lsblk -o NAME,SIZE,TYPE,SERIAL
 test "$(systemd-detect-virt)" = qemu || test "$(systemd-detect-virt)" = kvm
 test "$(lsblk -dnro SERIAL /dev/vda)" = COLI_TEST_ONLY
+echo "Configuring network"
 systemctl start systemd-resolved.service NetworkManager.service
 nm-online -q -t 90
+echo "Preparing keyring"
 systemctl start pacman-init.service || test -s /etc/pacman.d/gnupg/pubring.gpg
 cd /run
 test -s /usr/local/lib/coli/installer.py

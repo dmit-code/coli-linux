@@ -21,16 +21,16 @@ vm=(qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu "$cpu" -smp 2 -m 
   -drive if=pflash,format=raw,file=vars.fd
   -drive file=disk.qcow2,format=qcow2,if=none,id=os
   -device virtio-blk-pci,drive=os,serial=COLI_TEST_ONLY)
-timeout 1800 "${vm[@]}" -nic user,model=virtio-net-pci -no-reboot -serial file:guest.log -monitor unix:monitor.sock,server,nowait \
+timeout 1800 "${vm[@]}" -nic user,model=virtio-net-pci -no-reboot -serial file:guest.log -serial file:installer.log -monitor unix:monitor.sock,server,nowait \
   -cdrom "$iso" -kernel kernel -initrd initrd \
   -fw_cfg name=opt/test,file="$here/tests/guest-install.sh" \
   -append "archisobasedir=arch $uuid console=ttyS0 systemd.unit=kernel-command-line.target modules_load=qemu_fw_cfg systemd.run=\"/usr/bin/bash /sys/firmware/qemu_fw_cfg/by_name/opt/test/raw\" systemd.run_success_action=poweroff systemd.run_failure_action=poweroff" &
 pid=$!
 for i in {1..24}; do
-  if grep -qs COLI_GUEST_START guest.log || ! kill -0 "$pid" 2>/dev/null; then break; fi
+  if grep -qs COLI_GUEST_START installer.log || ! kill -0 "$pid" 2>/dev/null; then break; fi
   sleep 5
 done
-if ! grep -qs COLI_GUEST_START guest.log; then
+if ! grep -qs COLI_GUEST_START installer.log; then
   echo "Guest did not reach test service"
   grep -iE "command.line|failed|qemu_fw_cfg" guest.log | tail -25 || true
   tail -30 guest.log
@@ -47,9 +47,9 @@ PY
   fi
   exit 1
 fi
-wait "$pid" || tail -50 guest.log
-tail -50 guest.log
-grep -q COLI_GUEST_PASS guest.log
+wait "$pid" || tail -10 guest.log
+cat installer.log
+grep -q COLI_GUEST_PASS installer.log
 {
   sleep 7
   echo "screendump $tmp/installed.ppm"
