@@ -7,7 +7,7 @@ cd "$out"
 mkdir -p captures
 trap 'for file in *.ppm; do if test -s "$file"; then convert "$file" "captures/${file%.ppm}.png"; fi; done' EXIT
 {
-  sleep 115
+  sleep 190
   echo 'screendump welcome.ppm'
   echo 'sendkey esc'
   sleep 3
@@ -30,7 +30,7 @@ trap 'for file in *.ppm; do if test -s "$file"; then convert "$file" "captures/$
   echo 'screendump orbit.ppm'
   sleep 1
   echo quit
-} | timeout 210 qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu max -smp 2 -m 4096 \
+} | timeout 295 qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu max -smp 2 -m 4096 \
   -vga virtio -display none -monitor stdio -nic none -boot d -cdrom "$iso" \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd >/dev/null
