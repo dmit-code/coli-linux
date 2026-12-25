@@ -12,8 +12,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Vte", "3.91")
 from gi.repository import Gdk, GLib, Gtk, Vte
-from coli_settings import ACCENTS, APPS, ZONES, configure, wallpapers
+from coli_settings import ACCENTS, APPS, THEMES, ZONES, configure, wallpapers
 
+GRUB_DIR = Path("/usr/share/coli/grub-preview")
 BACKGROUNDS = Path("/usr/share/backgrounds/coli")
 DEFAULTS = Path("/usr/share/coli/archinstall/defaults.json")
 CSS = b"""
@@ -87,7 +88,7 @@ class Assistant(Gtk.ApplicationWindow):
         self.rail.append(label("COLI Linux", "brand"))
         self.rail.append(label("LIVE  /  x86_64", "kicker"))
         self.steps = []
-        for i, name in enumerate(["Знакомство", "Оформление", "Система", "Проверка"]):
+        for i, name in enumerate(["Знакомство", "Оформление", "Загрузка", "Система", "Проверка"]):
             item = label(f"0{i+1}    {name}", "step")
             self.steps.append(item)
             self.rail.append(item)
@@ -103,7 +104,7 @@ class Assistant(Gtk.ApplicationWindow):
         self.stack.set_vexpand(True)
         self.body.append(self.stack)
         self.pages = []
-        for i, title in enumerate(["Добро пожаловать", "Твой рабочий стол", "Параметры системы", "Перед установкой"]):
+        for i, title in enumerate(["Добро пожаловать", "Твой рабочий стол", "Тема GRUB", "Параметры системы", "Перед установкой"]):
             scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
             page = box(space=15)
             for edge in ("top", "bottom", "start", "end"):
@@ -139,7 +140,7 @@ class Assistant(Gtk.ApplicationWindow):
         return image
 
     def populate(self):
-        intro, design, system, review = self.pages
+        intro, design, boot, system, review = self.pages
         banner = self.picture(intro, 180)
         if self.names:
             banner.set_filename(str(BACKGROUNDS / self.names[0]))
@@ -159,6 +160,14 @@ class Assistant(Gtk.ApplicationWindow):
         self.recolor()
         row(design, "Цвет выделения GNOME", colors)
         self.refresh()
+        self.boot_image = self.picture(boot, 180)
+        self.boot_image.set_content_fit(Gtk.ContentFit.CONTAIN)
+        self.theme = Gtk.DropDown.new_from_strings(list(THEMES))
+        self.theme.connect("notify::selected", self.change_theme)
+        row(boot, "Меню загрузки", self.theme)
+        self.caption = label("", "muted")
+        boot.append(self.caption)
+        self.change_theme()
         self.host = Gtk.Entry(text="coli", max_length=63)
         row(system, "Имя компьютера", self.host)
         self.zones = ["UTC"] + ZONES
@@ -183,6 +192,13 @@ class Assistant(Gtk.ApplicationWindow):
         self.accept.connect("toggled", lambda w: self.next.set_sensitive(w.get_active()))
         review.append(self.accept)
 
+    def change_theme(self, *_):
+        i = self.theme.get_selected()
+        self.boot_image.set_filename(str(GRUB_DIR / (THEMES[i].lower() + ".jpg")))
+        style = ["Голубое выделение и объёмный вихрь.", "Синее выделение и компактный заголовок.",
+                 "Сетка, широкое меню и моноширинный шрифт."][i]
+        self.caption.set_text(style + " Пример меню в QEMU. После установки пункты зависят от системы, таймер — 10 секунд.")
+
     def recolor(self, *_):
         self.swatch.set_css_classes(["swatch", list(ACCENTS.values())[self.accent.get_selected()]])
 
@@ -203,7 +219,7 @@ class Assistant(Gtk.ApplicationWindow):
                          self.host.get_text().strip(), self.zones[self.zone.get_selected()],
                          [pkg for pkg, w in self.checks.items() if w.get_active()],
                          list(ACCENTS.values())[self.accent.get_selected()],
-                         self.names[self.wp.get_selected()], BACKGROUNDS)
+                         self.names[self.wp.get_selected()], BACKGROUNDS, THEMES[self.theme.get_selected()])
 
     def show_page(self, index):
         self.page = index
@@ -212,9 +228,9 @@ class Assistant(Gtk.ApplicationWindow):
         for i, item in enumerate(self.steps):
             (item.add_css_class if i == index else item.remove_css_class)("active")
         self.back.set_label("Попробовать COLI" if index == 0 else "Назад")
-        self.next.set_label(["Настроить", "Далее", "Проверить", "Открыть Archinstall"][index])
+        self.next.set_label(["Настроить", "Далее", "Далее", "Проверить", "Открыть Archinstall"][index])
         self.accept.set_active(False)
-        self.next.set_sensitive(index != 3)
+        self.next.set_sensitive(index != 4)
 
     def previous(self):
         if self.page:
@@ -224,15 +240,15 @@ class Assistant(Gtk.ApplicationWindow):
 
     def advance(self):
         try:
-            if self.page < 2:
+            if self.page < 3:
                 self.show_page(self.page + 1)
                 return
             cfg = self.settings()
-            if self.page == 2:
+            if self.page == 3:
                 apps = ", ".join(n for n, p in APPS.items() if p in cfg["packages"]) or "без дополнительных программ"
                 self.summary.set_text(f"{cfg['hostname']}   ·   {cfg['timezone']}\n\n"
-                                      f"Фон {self.wp.get_selected()+1}   ·   {list(ACCENTS)[self.accent.get_selected()]}\n\n{apps}")
-                self.show_page(3)
+                                      f"Фон {self.wp.get_selected()+1}   ·   {list(ACCENTS)[self.accent.get_selected()]}\n\nGRUB   ·   {THEMES[self.theme.get_selected()]}\n\n{apps}")
+                self.show_page(4)
             elif self.accept.get_active() and not self.running:
                 if not shutil.which("archinstall") or not shutil.which("sudo"):
                     raise ValueError("Не найдены archinstall или sudo.")
@@ -291,7 +307,7 @@ class Assistant(Gtk.ApplicationWindow):
         self.rail.set_visible(True)
         self.body.set_visible(True)
         self.unmaximize()
-        self.show_page(2)
+        self.show_page(3)
 
 
 def activate(app):

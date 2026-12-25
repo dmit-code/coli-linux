@@ -33,7 +33,7 @@ Pull requests run shell and installer checks. Pushes to main and manual runs bui
 
 ## Installer
 
-**COLI Welcome** opens in the live GNOME session. The Russian-language GTK 4 wizard previews wallpapers and accent colors, sets a hostname and timezone, and offers optional applications. Choose “Попробовать COLI” to explore the live desktop. Reopen the wizard from GNOME Favorites.
+**COLI Welcome** opens in the live GNOME session. The Russian-language GTK 4 wizard previews wallpapers, accent colors and GRUB themes, sets a hostname and timezone, and offers optional applications. Choose “Попробовать COLI” to explore the live desktop. Reopen the wizard from GNOME Favorites.
 
 The final step embeds the official interactive Archinstall text interface in a VTE terminal. Disk selection, partitioning, users and passwords stay in Archinstall. **Review the target disk carefully before confirming partitioning.** The text-only fallback is `bash /usr/local/lib/coli/coli-installer.sh`.
 
@@ -49,12 +49,18 @@ Screens captured by the GTK integration test with the repository's artwork. The 
 | **System settings** | **Review** |
 | ![Applications and timezone](assets/welcome/03-system.png) | ![Review before launching Archinstall](assets/welcome/04-review.png) |
 
+![Theme selection in COLI Welcome](assets/welcome/grub.png)
+
 ## Boot and branding
 
 - GRUB boots the ISO in UEFI mode; Syslinux is retained for legacy BIOS.
-- The ISO and installed system use the available COLI GRUB background and wallpapers.
+- The UEFI live image uses **Midnight**. In COLI Welcome, choose **Загрузка** to select the installed GRUB theme. The text launcher defaults to Midnight.
+- The images below are real GRUB screens from a diskless QEMU test with sample entries. Installed entries follow the system configuration. The normal timeout is ten seconds.
 - GNOME defaults are configured through `dconf`.
-- The repository currently does not include a complete GRUB theme, separate GTK theme, or full system icon set; those are not represented as finished features.
+
+| Midnight · default | Orbit | Vector |
+| --- | --- | --- |
+| ![Midnight](arch/overlay/airootfs/usr/share/coli/grub-preview/midnight.jpg) | ![Orbit](arch/overlay/airootfs/usr/share/coli/grub-preview/orbit.jpg) | ![Vector](arch/overlay/airootfs/usr/share/coli/grub-preview/vector.jpg) |
 
 ## Project structure
 

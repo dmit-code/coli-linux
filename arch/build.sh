@@ -4,7 +4,7 @@
 #   bash arch/build.sh
 # Готовый образ: build/arch-out/coli-linux-*.iso
 #
-# Нужны пакеты: sudo pacman -S --needed archiso dconf python grub
+# Нужны пакеты: sudo pacman -S --needed archiso dconf python grub ttf-dejavu fontconfig
 # Перед сборкой обнови систему: sudo pacman -Syu
 set -euo pipefail
 export LC_ALL=C
@@ -22,8 +22,8 @@ if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
 die()  { echo "ОШИБКА: $*" >&2; exit 1; }
 warn() { echo "!! $*" >&2; }
 
-for c in grub-install mkarchiso pacman dconf awk sed python3; do
-  command -v "$c" >/dev/null 2>&1 || die "нет программы $c (поставь: sudo pacman -S --needed archiso dconf python grub)"
+for c in grub-mkfont fc-match grub-install mkarchiso pacman dconf awk sed python3; do
+  command -v "$c" >/dev/null 2>&1 || die "нет программы $c (поставь: sudo pacman -S --needed archiso dconf python grub ttf-dejavu fontconfig)"
 done
 [ -d "$RELENG" ] || die "нет шаблона $RELENG (пакет archiso)"
 pacman -Si bash >/dev/null 2>&1 || die "база пакетов пустая: выполни sudo pacman -Syu"
@@ -55,6 +55,7 @@ mkdir -p "$P/grub"
 cp "$OVERLAY/grub/grub.cfg" "$P/grub/grub.cfg"
 [ -f "$ROOT/isofs/boot/grub/coli-bg.png" ] || die "нет фона GRUB: $ROOT/isofs/boot/grub/coli-bg.png"
 cp "$ROOT/isofs/boot/grub/coli-bg.png" "$P/grub/coli-bg.png"
+bash "$ARCH_DIR/scripts/stage-grub.sh" "$P/grub/themes"
 grep -E '^bootmodes=' "$P/profiledef.sh"
 
 echo "==> [3/8] Пакеты установщика и рабочего стола"
@@ -98,6 +99,8 @@ fi
 
 echo "==> [5/8] Файлы COLI поверх системы (airootfs)"
 cp -a "$OVERLAY/airootfs/." "$P/airootfs/"
+mkdir -p "$P/airootfs/usr/share/coli/grub"
+cp -r "$P/grub/themes/." "$P/airootfs/usr/share/coli/grub/"
 
 # обои пользователя берём из rootfs/ репозитория
 WP_SRC="$ROOT/rootfs/usr/share/backgrounds/coli"

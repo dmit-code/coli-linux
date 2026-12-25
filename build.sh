@@ -7,7 +7,7 @@ case "${1:-all}" in
     [[ -f /etc/arch-release ]] || { echo "Для сборки нужен Arch Linux" >&2; exit 1; }
     runner=()
     if (( EUID != 0 )); then runner=(sudo); fi
-    exec "${runner[@]}" pacman -Syu --needed archiso git dconf python grub
+    exec "${runner[@]}" pacman -Syu --needed archiso git dconf python grub ttf-dejavu fontconfig
     ;;
   *) echo "Usage: bash build.sh [deps|check|all]" >&2; exit 2 ;;
 esac

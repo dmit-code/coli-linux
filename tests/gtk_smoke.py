@@ -10,6 +10,7 @@ sys.path.insert(0, str(root / "arch/overlay/airootfs/usr/local/lib/coli"))
 import welcome as ui
 
 ui.BACKGROUNDS = root / "rootfs/usr/share/backgrounds/coli"
+ui.GRUB_DIR = root / "arch/overlay/airootfs/usr/share/coli/grub-preview"
 ui.DEFAULTS = Path(sys.argv[1])
 app = ui.Gtk.Application(application_id="org.colilinux.Smoke")
 app.register(None)
@@ -38,18 +39,24 @@ win.wp.set_selected(len(win.names) - 1)
 win.accent.set_selected(1)
 snapshot("02-style.png")
 win.advance()
-snapshot("03-system.png")
+for i, name in enumerate(ui.THEMES):
+    assert (ui.GRUB_DIR / (name.lower() + ".jpg")).is_file()
+    win.theme.set_selected(i)
+    assert f"  coli_theme={name.lower()}\n" in win.settings()["custom_commands"][0]
+    snapshot(f"03-{name}.png")
+win.advance()
+snapshot("04-system.png")
 win.host.set_text("bad name")
 win.advance()
-assert win.page == 2 and win.message.get_text()
+assert win.page == 3 and win.message.get_text()
 win.host.set_text("coli-ci")
 win.advance()
-assert win.page == 3 and not win.next.get_sensitive()
+assert win.page == 4 and not win.next.get_sensitive()
 win.accept.set_active(True)
 assert win.next.get_sensitive()
-snapshot("04-review.png")
+snapshot("05-review.png")
 win.previous()
-assert win.page == 2
+assert win.page == 3
 win.terminal(["/bin/sh", "-c", "echo COLI; exit 7"])
 deadline = time.monotonic() + 10
 context = ui.GLib.MainContext.default()
