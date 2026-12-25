@@ -9,8 +9,9 @@ import tempfile
 
 import gi
 gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
 gi.require_version("Vte", "3.91")
-from gi.repository import Gdk, Gio, GLib, Gtk, Vte
+from gi.repository import Gdk, GLib, Gtk, Vte
 from coli_settings import ACCENTS, APPS, ZONES, configure, wallpapers
 
 BACKGROUNDS = Path("/usr/share/backgrounds/coli")
@@ -29,6 +30,11 @@ window.coli {background: #0c111d; color: #edf4ff;}
 button {border-radius: 10px; padding: 9px 16px;}
 button.primary {background: #8bc0ff; color: #081426; font-weight: bold;}
 button.primary:disabled {background: #30425c; color: #9fb3d0;}
+.swatch {border-radius: 12px; min-width: 24px; min-height: 24px;}
+.blue {background: #3584e4;}
+.purple {background: #9141ac;}
+.teal {background: #2190a4;}
+.orange {background: #ed5b00;}
 .footer {padding: 12px 24px; background: #101827;}
 """
 
@@ -144,7 +150,14 @@ class Assistant(Gtk.ApplicationWindow):
         self.wp.connect("notify::selected", self.refresh)
         row(design, "Обои рабочего стола", self.wp)
         self.accent = Gtk.DropDown.new_from_strings(list(ACCENTS))
-        row(design, "Цвет выделения GNOME", self.accent)
+        colors = box(False)
+        self.swatch = box()
+        self.swatch.set_valign(Gtk.Align.CENTER)
+        colors.append(self.swatch)
+        colors.append(self.accent)
+        self.accent.connect("notify::selected", self.recolor)
+        self.recolor()
+        row(design, "Цвет выделения GNOME", colors)
         self.refresh()
         self.host = Gtk.Entry(text="coli", max_length=63)
         row(system, "Имя компьютера", self.host)
@@ -169,6 +182,9 @@ class Assistant(Gtk.ApplicationWindow):
         self.accept = Gtk.CheckButton(label="Я проверю диск и разметку в Archinstall")
         self.accept.connect("toggled", lambda w: self.next.set_sensitive(w.get_active()))
         review.append(self.accept)
+
+    def recolor(self, *_):
+        self.swatch.set_css_classes(["swatch", list(ACCENTS.values())[self.accent.get_selected()]])
 
     def refresh(self, *_):
         if self.names:
@@ -238,7 +254,8 @@ class Assistant(Gtk.ApplicationWindow):
         self.console.append(self.status)
         self.term = Vte.Terminal()
         self.term.set_vexpand(True)
-        self.term.set_font_scale(0.94)
+        self.term.set_font_scale(0.9)
+        self.term.set_scrollback_lines(0)
         self.console.append(self.term)
         self.done = button("Вернуться к настройкам", self.restore)
         self.done.set_visible(False)
@@ -270,6 +287,7 @@ class Assistant(Gtk.ApplicationWindow):
 
     def restore(self):
         self.root.remove(self.console)
+        self.term = self.console = None
         self.rail.set_visible(True)
         self.body.set_visible(True)
         self.unmaximize()
