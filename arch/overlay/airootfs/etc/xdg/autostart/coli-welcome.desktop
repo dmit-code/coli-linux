@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Добро пожаловать в COLI Linux
+Name[en]=COLI Linux Welcome
+Comment=Установка COLI Linux через понятный мастер Archinstall
+Comment[en]=Install COLI Linux with the guided Archinstall wizard
+Exec=/usr/bin/python3 /usr/local/lib/coli/welcome.py
+Icon=coli-linux
+Terminal=false
+StartupNotify=true
+Categories=System;
+X-GNOME-Autostart-enabled=true

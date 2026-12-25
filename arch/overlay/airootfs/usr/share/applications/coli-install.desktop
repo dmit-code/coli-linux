@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Установить COLI Linux
-Name[en]=Install COLI Linux
+Name=Добро пожаловать в COLI Linux
+Name[en]=COLI Linux Welcome
 Comment=Установка COLI Linux через понятный мастер Archinstall
 Comment[en]=Install COLI Linux with the guided Archinstall wizard
-Exec=kgx -e bash /usr/local/lib/coli/coli-installer.sh
+Exec=/usr/bin/python3 /usr/local/lib/coli/welcome.py
 Icon=coli-linux
 Terminal=false
 StartupNotify=true
