@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/grub-themes]
     tags: ['v*']
   workflow_dispatch:
 
@@ -26,8 +26,11 @@ jobs:
           python3 -m unittest discover -s tests -v
       - name: Check the real branding assets
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends grub-common fonts-dejavu-core fontconfig
+          bash arch/scripts/stage-grub.sh "$RUNNER_TEMP/live/usr/share/coli/grub"
           python3 arch/scripts/make_archinstall_defaults.py --repo-root . --overlay arch/overlay \
-            --live-root arch/overlay/airootfs --output "$RUNNER_TEMP/defaults.json"
+            --live-root "$RUNNER_TEMP/live" --output "$RUNNER_TEMP/defaults.json"
 
       - name: Smoke test GTK4 and VTE without running an installer
         run: |
@@ -53,7 +56,7 @@ jobs:
           persist-credentials: false
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends grub-pc-bin grub-common xorriso qemu-system-x86 seabios imagemagick fonts-dejavu-core fontconfig
+          sudo apt-get install -y --no-install-recommends grub-pc-bin grub-common mtools xorriso qemu-system-x86 seabios imagemagick fonts-dejavu-core fontconfig
           bash tests/grub-smoke.sh "$RUNNER_TEMP/grub"
       - uses: actions/upload-artifact@v6
         if: always()
@@ -81,12 +84,25 @@ jobs:
           docker run --rm --privileged -e ISO_VERSION="$version" \
             -v "$PWD:/src:ro" -v "$PWD/build/arch-out:/out" -e OUTDIR=/out \
             -w /src archlinux:base bash -euc '
-              pacman -Syu --noconfirm --needed archiso git dconf python grub
+              pacman -Syu --noconfirm --needed archiso git dconf python grub ttf-dejavu fontconfig
               bash build.sh
             '
           cd build/arch-out
           sha256sum -c ./*.iso.sha256
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf imagemagick
+          {
+            sleep 7
+            echo "screendump /tmp/uefi.ppm"
+            sleep 1
+            echo quit
+          } | timeout 25 qemu-system-x86_64 -accel tcg -m 1024 -vga std -display none -monitor stdio -nic none -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd -cdrom ./*.iso > /dev/null
+          convert /tmp/uefi.ppm "$RUNNER_TEMP/uefi.png"
           test -s "$(find . -name '*.iso' -print -quit)"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: uefi-preview
+          path: ${{ runner.temp }}/uefi.png
       - uses: actions/upload-artifact@v6
         with:
           name: coli-linux-${{ github.run_number }}

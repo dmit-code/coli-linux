@@ -23,6 +23,11 @@ class InstallerDefaults(unittest.TestCase):
             file = self.root / path
             file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(b"fixture")
+        for name in ("midnight", "orbit", "vector"):
+            folder = self.root / "usr/share/coli/grub" / name
+            folder.mkdir(parents=True)
+            for item in ("theme.txt", "background.jpg", "menu.pf2", "select_c.png"):
+                (folder / item).write_bytes(b"fixture")
         self.output = self.root / "defaults.json"
 
     def generate(self):
@@ -52,6 +57,8 @@ class InstallerDefaults(unittest.TestCase):
                 for key in ["disk_config", "user_config", "root_password"]:
                     self.assertNotIn(key, cfg)
                 command, = cfg["custom_commands"]
+                self.assertIn("  coli_theme=midnight\n", command)
+                subprocess.run(["bash", "-n"], input=command, text=True, check=True)
                 payload = command.splitlines()[2]
                 data = base64.b64decode(payload, validate=True)
                 with tarfile.open(fileobj=io.BytesIO(data)) as archive:
