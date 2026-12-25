@@ -23,6 +23,7 @@ vm=(qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu "$cpu" -smp 2 -m 
   -device virtio-blk-pci,drive=os,serial=COLI_TEST_ONLY)
 timeout 1800 "${vm[@]}" -nic user,model=virtio-net-pci -no-reboot -serial file:guest.log -serial file:installer.log -monitor unix:monitor.sock,server,nowait \
   -cdrom "$iso" -kernel kernel -initrd initrd \
+  -fw_cfg name=opt/worker,file="$here/arch/overlay/airootfs/usr/local/lib/coli/installer.py" \
   -fw_cfg name=opt/test,file="$here/tests/guest-install.sh" \
   -append "archisobasedir=arch $uuid console=ttyS0 systemd.unit=kernel-command-line.target modules_load=qemu_fw_cfg systemd.run=\"/usr/bin/bash /sys/firmware/qemu_fw_cfg/by_name/opt/test/raw\" systemd.run_success_action=poweroff systemd.run_failure_action=poweroff" &
 pid=$!

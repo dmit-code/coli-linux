@@ -171,7 +171,13 @@ def install(req):
             call("mount", parts[i], str(directory))
             mounts.append(directory)
         emit(24, "Загрузка и установка Arch Linux и GNOME. Это может занять несколько минут.")
-        call("pacstrap", "-K", str(root), *packages)
+        try:
+            call("pacstrap", "-K", str(root), *packages)
+        finally:
+            # pacstrap -K can leave a host agent holding the new keyring open.
+            keyring = root / "etc/pacman.d/gnupg"
+            if keyring.is_dir():
+                call("gpgconf", "--homedir", str(keyring), "--kill", "gpg-agent")
         emit(70, "Настройка системы и сети")
         (root / "etc/fstab").write_text(call("genfstab", "-U", str(root)))
         (root / "etc/hostname").write_text(cfg["hostname"] + "\n")

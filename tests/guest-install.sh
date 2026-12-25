@@ -15,26 +15,11 @@ nm-online -q -t 90
 echo "Preparing keyring"
 systemctl start pacman-init.service || test -s /etc/pacman.d/gnupg/pubring.gpg
 cd /run
+cp /sys/firmware/qemu_fw_cfg/by_name/opt/worker/raw installer.py
 test -s /usr/local/lib/coli/installer.py
 export PYTHONPATH=/usr/local/lib/coli
 python3 -u - <<'PY'
 import installer, subprocess, secrets
-import time
-original = installer.call
-def trace(*args, **kw):
-    for attempt in range(11):
-        try:
-            return original(*args, **kw)
-        except subprocess.CalledProcessError:
-            if args[0] != "umount":
-                raise
-            if attempt in (0, 10):
-                subprocess.run(["findmnt", "-R", args[1]])
-                subprocess.run(["fuser", "-vm", args[1]])
-            if attempt == 10:
-                raise
-            time.sleep(1)
-installer.call = trace
 devices = installer.disks()
 assert len(devices) == 1 and devices[0]["path"] == "/dev/vda" and devices[0]["serial"] == "COLI_TEST_ONLY", devices
 req = dict(disk=devices[0], user="colitest", password=secrets.token_urlsafe(24),
