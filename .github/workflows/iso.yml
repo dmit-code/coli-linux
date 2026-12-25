@@ -3,7 +3,7 @@ name: COLI Linux ISO
 on:
   pull_request:
   push:
-    branches: [main, codex/grub-themes]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
