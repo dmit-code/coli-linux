@@ -10,7 +10,7 @@ sys.path.insert(0, str(root / "arch/overlay/airootfs/usr/local/lib/coli"))
 import welcome as ui
 
 ui.BACKGROUNDS = root / "rootfs/usr/share/backgrounds/coli"
-ui.GRUB_DIR = root / "arch/overlay/grub/themes"
+ui.GRUB_DIR = root / "arch/overlay/airootfs/usr/share/coli/grub-preview"
 ui.DEFAULTS = Path(sys.argv[1])
 app = ui.Gtk.Application(application_id="org.colilinux.Smoke")
 app.register(None)
@@ -40,6 +40,7 @@ win.accent.set_selected(1)
 snapshot("02-style.png")
 win.advance()
 for i, name in enumerate(ui.THEMES):
+    assert (ui.GRUB_DIR / (name.lower() + ".jpg")).is_file()
     win.theme.set_selected(i)
     assert f"  coli_theme={name.lower()}\n" in win.settings()["custom_commands"][0]
     snapshot(f"03-{name}.png")

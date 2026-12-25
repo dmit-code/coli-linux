@@ -14,7 +14,7 @@ gi.require_version("Vte", "3.91")
 from gi.repository import Gdk, GLib, Gtk, Vte
 from coli_settings import ACCENTS, APPS, THEMES, ZONES, configure, wallpapers
 
-GRUB_DIR = Path("/usr/share/coli/grub")
+GRUB_DIR = Path("/usr/share/coli/grub-preview")
 BACKGROUNDS = Path("/usr/share/backgrounds/coli")
 DEFAULTS = Path("/usr/share/coli/archinstall/defaults.json")
 CSS = b"""
@@ -194,10 +194,10 @@ class Assistant(Gtk.ApplicationWindow):
 
     def change_theme(self, *_):
         i = self.theme.get_selected()
-        self.boot_image.set_filename(str(GRUB_DIR / THEMES[i].lower() / "background.jpg"))
+        self.boot_image.set_filename(str(GRUB_DIR / (THEMES[i].lower() + ".jpg")))
         style = ["Голубое выделение и объёмный вихрь.", "Синее выделение и компактный заголовок.",
                  "Сетка, широкое меню и моноширинный шрифт."][i]
-        self.caption.set_text(style + " Здесь показан фон. Пункты меню добавит GRUB после установки.")
+        self.caption.set_text(style + " Пример меню в QEMU. После установки пункты зависят от системы, таймер — 10 секунд.")
 
     def recolor(self, *_):
         self.swatch.set_css_classes(["swatch", list(ACCENTS.values())[self.accent.get_selected()]])
