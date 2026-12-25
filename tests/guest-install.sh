@@ -3,11 +3,14 @@
 set -eu
 exec >/dev/ttyS0 2>&1
 echo COLI_GUEST_START
+trap 'echo "Guest step failed at line $LINENO"' ERR
+udevadm settle
+lsblk -o NAME,SIZE,TYPE,SERIAL
 test "$(systemd-detect-virt)" = qemu || test "$(systemd-detect-virt)" = kvm
 test "$(lsblk -dnro SERIAL /dev/vda)" = COLI_TEST_ONLY
-systemctl start NetworkManager.service
+systemctl start systemd-resolved.service NetworkManager.service
 nm-online -q -t 90
-systemctl start pacman-init.service
+systemctl start pacman-init.service || test -s /etc/pacman.d/gnupg/pubring.gpg
 cd /run
 test -s /usr/local/lib/coli/installer.py
 export PYTHONPATH=/usr/local/lib/coli

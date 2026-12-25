@@ -24,15 +24,16 @@ vm=(qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu "$cpu" -smp 2 -m 
 timeout 1800 "${vm[@]}" -nic user,model=virtio-net-pci -no-reboot -serial file:guest.log -monitor unix:monitor.sock,server,nowait \
   -cdrom "$iso" -kernel kernel -initrd initrd \
   -fw_cfg name=opt/test,file="$here/tests/guest-install.sh" \
-  -append "archisobasedir=arch $uuid console=ttyS0 modules_load=qemu_fw_cfg systemd.run=\"/usr/bin/bash /sys/firmware/qemu_fw_cfg/by_name/opt/test/raw\" systemd.run_success_action=poweroff systemd.run_failure_action=poweroff" &
+  -append "archisobasedir=arch $uuid console=ttyS0 systemd.unit=kernel-command-line.target modules_load=qemu_fw_cfg systemd.run=\"/usr/bin/bash /sys/firmware/qemu_fw_cfg/by_name/opt/test/raw\" systemd.run_success_action=poweroff systemd.run_failure_action=poweroff" &
 pid=$!
-for i in {1..36}; do
+for i in {1..24}; do
   if grep -qs COLI_GUEST_START guest.log || ! kill -0 "$pid" 2>/dev/null; then break; fi
   sleep 5
 done
 if ! grep -qs COLI_GUEST_START guest.log; then
   echo "Guest did not reach test service"
-  tail -80 guest.log
+  grep -iE "command.line|failed|qemu_fw_cfg" guest.log | tail -25 || true
+  tail -30 guest.log
   if [[ -S monitor.sock ]]; then
     python3 - <<'PY'
 import socket,time
