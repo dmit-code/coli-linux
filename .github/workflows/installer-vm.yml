@@ -17,8 +17,8 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           github-token: ${{ github.token }}
-          run-id: 51726856685
-          name: coli-linux-19
+          run-id: 51735932861
+          name: coli-linux-24
           path: live
       - name: Test worker on a blank virtual drive
         run: |
@@ -28,9 +28,11 @@ jobs:
           (cd live && sha256sum -c *.iso.sha256)
           bash tests/install-vm.sh live/*.iso
       - uses: actions/upload-artifact@v6
+        if: always()
         with:
           name: installed-screens
           path: |
             ${{ runner.temp }}/installed.png
             ${{ runner.temp }}/login.png
+            ${{ runner.temp }}/boot.png
           retention-days: 7

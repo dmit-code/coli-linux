@@ -21,11 +21,32 @@ vm=(qemu-system-x86_64 -machine q35 -accel kvm -accel tcg -cpu "$cpu" -smp 2 -m 
   -drive if=pflash,format=raw,file=vars.fd
   -drive file=disk.qcow2,format=qcow2,if=none,id=os
   -device virtio-blk-pci,drive=os,serial=COLI_TEST_ONLY)
-timeout 2100 "${vm[@]}" -nic user,model=virtio-net-pci -no-reboot -serial file:guest.log \
+timeout 1800 "${vm[@]}" -nic user,model=virtio-net-pci -no-reboot -serial file:guest.log -monitor unix:monitor.sock,server,nowait \
   -cdrom "$iso" -kernel kernel -initrd initrd \
   -fw_cfg name=opt/test,file="$here/tests/guest-install.sh" \
-  -fw_cfg name=opt/installer,file="$here/arch/overlay/airootfs/usr/local/lib/coli/installer.py" \
-  -append "archisobasedir=arch $uuid console=ttyS0 modules_load=qemu_fw_cfg systemd.run=\"/usr/bin/bash /sys/firmware/qemu_fw_cfg/by_name/opt/test/raw\" systemd.run_success_action=poweroff systemd.run_failure_action=poweroff" || tail -50 guest.log
+  -append "archisobasedir=arch $uuid console=ttyS0 modules_load=qemu_fw_cfg systemd.run=\"/usr/bin/bash /sys/firmware/qemu_fw_cfg/by_name/opt/test/raw\" systemd.run_success_action=poweroff systemd.run_failure_action=poweroff" &
+pid=$!
+for i in {1..36}; do
+  if grep -qs COLI_GUEST_START guest.log || ! kill -0 "$pid" 2>/dev/null; then break; fi
+  sleep 5
+done
+if ! grep -qs COLI_GUEST_START guest.log; then
+  echo "Guest did not reach test service"
+  tail -80 guest.log
+  if [[ -S monitor.sock ]]; then
+    python3 - <<'PY'
+import socket,time
+s=socket.socket(socket.AF_UNIX)
+s.connect("monitor.sock")
+s.sendall(b"screendump boot.ppm\n")
+time.sleep(2)
+s.sendall(b"quit\n")
+PY
+    convert boot.ppm "$RUNNER_TEMP/boot.png"
+  fi
+  exit 1
+fi
+wait "$pid" || tail -50 guest.log
 tail -50 guest.log
 grep -q COLI_GUEST_PASS guest.log
 {

@@ -9,7 +9,7 @@ systemctl start NetworkManager.service
 nm-online -q -t 90
 systemctl start pacman-init.service
 cd /run
-cp /sys/firmware/qemu_fw_cfg/by_name/opt/installer/raw installer.py
+test -s /usr/local/lib/coli/installer.py
 export PYTHONPATH=/usr/local/lib/coli
 python3 -u - <<'PY'
 import installer, subprocess, secrets
