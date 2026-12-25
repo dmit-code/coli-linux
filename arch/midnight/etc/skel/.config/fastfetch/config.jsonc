@@ -9,6 +9,6 @@
   "modules": [
     "title", "separator",
     {"type":"os","format":"COLI Linux"},
-    "de", "wm", "theme", "icons", "kernel", "uptime", "packages", "shell", "display"
+    {"type":"de","key":"DE"}, {"type":"wm","key":"WM"}, "theme", "icons", "kernel", "uptime", "packages", "shell", {"type":"display","key":"Resolution","format":"{1}x{2}"}
   ]
 }
