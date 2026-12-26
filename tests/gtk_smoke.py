@@ -21,6 +21,7 @@ assert theme.has_icon("coli-linux")
 ui.activate(app)
 win = app.get_active_window()
 assert win and win.names
+assert ui.THEMES[win.theme.get_selected()] == "Orbit"
 def snapshot(name):
     if not os.environ.get("COLI_PREVIEWS"):
         return

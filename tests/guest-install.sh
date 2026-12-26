@@ -22,7 +22,7 @@ import installer, subprocess, secrets
 devices = installer.disks()
 assert len(devices) == 1 and devices[0]["path"] == "/dev/vda" and devices[0]["serial"] == "COLI_TEST_ONLY", devices
 req = dict(disk=devices[0], user="colitest", password=secrets.token_urlsafe(24),
-           host="coli-test", wall="wallpaper-a.png", theme="Vector", apps=[],
+           host="coli-test", wall="wallpaper-a.png", theme="Orbit", apps=[],
            accent="teal", zone="UTC", separate=True, confirm="/dev/vda", accepted=True)
 try:
     installer.install(req)
@@ -32,7 +32,9 @@ except subprocess.CalledProcessError as e:
     raise
 PY
 mount -o ro /dev/vda2 /mnt
-grep -q 'coli-vector/theme.txt' /mnt/boot/grub/grub.cfg
+grep -q 'coli-orbit/theme.txt' /mnt/boot/grub/grub.cfg
+test -s /mnt/boot/grub/themes/coli-orbit/icons/gnu-linux.png
+test -s /mnt/boot/grub/themes/coli-orbit/menu.pf2
 grep -q '^colitest:' /mnt/etc/passwd
 grep -q '/home' /mnt/etc/fstab
 grep -q 'wallpaper-a.png' /mnt/etc/dconf/db/coli.d/90-personal
