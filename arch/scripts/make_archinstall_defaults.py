@@ -53,7 +53,12 @@ def main() -> None:
         archive.add(grub_background, arcname="usr/share/coli/branding/grub/coli-bg.png", recursive=False)
         themes = args.live_root / "usr/share/coli/grub"
         for name in ("midnight", "orbit", "vector"):
-            for resource in ("theme.txt", "background.jpg", "select_c.png", "menu.pf2"):
+            resources = ["theme.txt", "background.jpg", "select_c.png", "menu.pf2"]
+            if name == "orbit":
+                resources.extend(["select_w.png", "select_e.png"])
+                resources.extend(f"icons/{icon}.png" for icon in
+                                 ("arch", "efi", "shutdown", "reboot", "coli", "gnu-linux", "gnu", "os", "fwsetup"))
+            for resource in resources:
                 source = themes / name / resource
                 if not source.is_file():
                     raise SystemExit(f"missing GRUB resource: {source}")
@@ -81,7 +86,7 @@ def main() -> None:
         "  coli_theme=midnight",
         "  theme_dir=/boot/grub/themes/coli-$coli_theme",
         '  install -d "$theme_dir"',
-        '  install -m644 "/usr/share/coli/grub/$coli_theme/"* "$theme_dir/"',
+        '  cp -R "/usr/share/coli/grub/$coli_theme/." "$theme_dir/"',
         "  sed -i -E '/^(GRUB_DISTRIBUTOR|GRUB_THEME|GRUB_GFXMODE|GRUB_TERMINAL_OUTPUT|GRUB_TIMEOUT_STYLE|GRUB_TIMEOUT)=/d' /etc/default/grub",
         "  echo 'GRUB_DISTRIBUTOR=COLI' >> /etc/default/grub",
         """  printf '\\nGRUB_THEME="%s/theme.txt"\\nGRUB_GFXMODE=1280x720,1600x900,1920x1080,auto\\nGRUB_TERMINAL_OUTPUT=gfxterm\\nGRUB_TIMEOUT_STYLE=menu\\nGRUB_TIMEOUT=10\\n' "$theme_dir" >> /etc/default/grub""",

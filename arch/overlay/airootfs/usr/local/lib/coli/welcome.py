@@ -167,6 +167,7 @@ class Assistant(Gtk.ApplicationWindow):
         self.boot_image = self.picture(boot, 180)
         self.boot_image.set_content_fit(Gtk.ContentFit.CONTAIN)
         self.theme = Gtk.DropDown.new_from_strings(list(THEMES))
+        self.theme.set_selected(THEMES.index("Orbit"))
         self.theme.connect("notify::selected", self.change_theme)
         row(boot, "Меню загрузки", self.theme)
         self.caption = label("", "muted")

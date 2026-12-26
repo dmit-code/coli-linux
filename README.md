@@ -56,11 +56,11 @@ GTK integration tests capture the following screens on a virtual display with a 
 ## Boot and branding
 
 - GRUB boots the ISO in UEFI mode; Syslinux is retained for legacy BIOS.
-- The UEFI live image uses **Midnight**. In COLI Installer, choose **Загрузка** to select the installed GRUB theme. The text launcher defaults to Midnight.
+- The UEFI live image and graphical installer default to **Orbit**. In COLI Installer, choose **Загрузка** to select the installed GRUB theme. The text launcher defaults to Midnight.
 - The images below are real GRUB screens from a diskless QEMU test with sample entries. Installed entries follow the system configuration. The normal timeout is ten seconds.
 - GNOME defaults are configured through `dconf`.
 
-| Midnight · default | Orbit | Vector |
+| Midnight | Orbit · default | Vector |
 | --- | --- | --- |
 | ![Midnight](arch/overlay/airootfs/usr/share/coli/grub-preview/midnight.jpg) | ![Orbit](arch/overlay/airootfs/usr/share/coli/grub-preview/orbit.jpg) | ![Vector](arch/overlay/airootfs/usr/share/coli/grub-preview/vector.jpg) |
 

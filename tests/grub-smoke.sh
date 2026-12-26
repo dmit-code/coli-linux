@@ -20,11 +20,11 @@ set gfxmode=1280x720,auto
 terminal_output gfxterm
 set theme=/boot/grub/themes/$name/theme.txt
 export theme
-set timeout=30
-menuentry 'COLI Linux Live' { halt; }
-menuentry 'UEFI Firmware Settings' { halt; }
-menuentry 'Restart' { halt; }
-menuentry 'Power off' { halt; }
+set timeout=14
+menuentry 'COLI Linux Live' --class arch { halt; }
+menuentry 'UEFI Firmware Settings' --class efi { halt; }
+menuentry 'Restart' --class reboot { halt; }
+menuentry 'Power off' --class shutdown { halt; }
 EOF
   grub-script-check "$base/grub.cfg"
   grub-mkrescue -o "$tmp/boot.iso" "$tmp/cd"
@@ -39,6 +39,7 @@ EOF
     echo quit
   } | timeout 30 qemu-system-x86_64 -accel tcg -m 256 -display none -monitor stdio -vga std -nic none -cdrom "$tmp/boot.iso" > /dev/null
   convert "$tmp/menu.ppm" "$out/$name.png"
+  convert "$tmp/next.ppm" "$out/$name-next.png"
   # Check the menu area independently of the changing countdown.
   for frame in menu next; do
     convert "$tmp/$frame.ppm" -crop 1280x320+0+200 +repage "$tmp/$frame.png"

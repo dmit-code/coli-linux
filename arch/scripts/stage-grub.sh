@@ -9,8 +9,17 @@ for name in midnight orbit vector; do
   mkdir -p "$dir"
   cp "$src/$name/"{theme.txt,background.jpg,select_c.png} "$dir/"
   family="DejaVu Sans"
+  size=20
+  if [[ "$name" == orbit ]]; then
+    size=22
+    cp "$src/orbit/"select_{e,w}.png "$dir/"
+    mkdir -p "$dir/icons"
+    cp "$src/orbit/icons/"*.png "$dir/icons/"
+    for class in coli gnu-linux gnu os; do cp "$dir/icons/arch.png" "$dir/icons/$class.png"; done
+    cp "$dir/icons/efi.png" "$dir/icons/fwsetup.png"
+  fi
   if [[ "$name" == vector ]]; then family="DejaVu Sans Mono"; fi
   font="$(fc-match -f '%{file}' "$family")"
   [[ -f "$font" && "$font" == *DejaVu* ]] || { echo "Missing $family" >&2; exit 1; }
-  grub-mkfont -s 20 -r 0x20-0x7e,0xa0-0x24f,0x400-0x4ff -o "$dir/menu.pf2" "$font"
+  grub-mkfont -s "$size" -r 0x20-0x7e,0xa0-0x24f,0x400-0x4ff,0x2190-0x2193 -o "$dir/menu.pf2" "$font"
 done
