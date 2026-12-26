@@ -44,6 +44,12 @@ jobs:
           python3 arch/scripts/make_archinstall_defaults.py --repo-root . --overlay arch/overlay \
             --live-root "$RUNNER_TEMP/live" --output "$RUNNER_TEMP/defaults.json"
 
+      - uses: actions/upload-artifact@v6
+        with:
+          name: coli-orbit-grub
+          path: ${{ runner.temp }}/live/usr/share/coli/grub/orbit/
+          if-no-files-found: error
+
       - name: Exercise GTK4 installer with a mock worker
         run: |
           sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 xvfb xauth dbus-x11 imagemagick

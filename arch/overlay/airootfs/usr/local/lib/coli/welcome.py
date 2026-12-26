@@ -167,6 +167,7 @@ class Assistant(Gtk.ApplicationWindow):
         self.boot_image = self.picture(boot, 180)
         self.boot_image.set_content_fit(Gtk.ContentFit.CONTAIN)
         self.theme = Gtk.DropDown.new_from_strings(list(THEMES))
+        self.theme.set_selected(THEMES.index("Orbit"))
         self.theme.connect("notify::selected", self.change_theme)
         row(boot, "Меню загрузки", self.theme)
         self.caption = label("", "muted")
@@ -266,7 +267,7 @@ class Assistant(Gtk.ApplicationWindow):
     def change_theme(self, *_):
         i = self.theme.get_selected()
         self.boot_image.set_filename(str(GRUB_DIR / (THEMES[i].lower() + ".jpg")))
-        style = ["Голубое выделение и объёмный вихрь.", "Синее выделение и компактный заголовок.",
+        style = ["Голубое выделение и объёмный вихрь.", "Меню по центру, иконки и голубое выделение.",
                  "Сетка, широкое меню и моноширинный шрифт."][i]
         self.caption.set_text(style + " Пример меню в QEMU. После установки пункты зависят от системы, таймер — 10 секунд.")
 

@@ -28,6 +28,12 @@ class InstallerDefaults(unittest.TestCase):
             folder.mkdir(parents=True)
             for item in ("theme.txt", "background.jpg", "menu.pf2", "select_c.png"):
                 (folder / item).write_bytes(b"fixture")
+        orbit = self.root / "usr/share/coli/grub/orbit"
+        (orbit / "icons").mkdir()
+        for icon in ["arch", "efi", "shutdown", "reboot", "coli", "gnu-linux", "gnu", "os", "fwsetup"]:
+            (orbit / "icons" / (icon + ".png")).write_bytes(b"icon")
+        for edge in ["select_w.png", "select_e.png"]:
+            (orbit / edge).write_bytes(b"edge")
         self.output = self.root / "defaults.json"
 
     def generate(self):
@@ -87,11 +93,12 @@ class InstallerDefaults(unittest.TestCase):
                 target.mkdir()
                 # Only copy known fixture files into this temporary target.
                 with tarfile.open(fileobj=io.BytesIO(data)) as archive:
-                    for resource in ("theme.txt", "background.jpg", "select_c.png", "menu.pf2"):
-                        path = f"usr/share/coli/grub/{theme.lower()}/{resource}"
-                        file = target / path
-                        file.parent.mkdir(parents=True, exist_ok=True)
-                        file.write_bytes(archive.extractfile(path).read())
+                    prefix = f"usr/share/coli/grub/{theme.lower()}/"
+                    for path in archive.getnames():
+                        if path.startswith(prefix):
+                            file = target / path
+                            file.parent.mkdir(parents=True, exist_ok=True)
+                            file.write_bytes(archive.extractfile(path).read())
                 defaults = target / "etc/default/grub"
                 defaults.parent.mkdir(parents=True)
                 defaults.write_text('GRUB_THEME=old\nGRUB_TIMEOUT=0\nKEEP=yes\n')
@@ -108,6 +115,10 @@ class InstallerDefaults(unittest.TestCase):
                 path = f"boot/grub/themes/coli-{theme.lower()}/theme.txt"
                 self.assertIn(f'GRUB_THEME="./{path}"', config)
                 self.assertTrue((target / path).is_file())
+                if theme == "Orbit":
+                    folder = (target / path).parent
+                    self.assertEqual((folder / "icons/gnu-linux.png").read_bytes(), b"icon")
+                    self.assertEqual((folder / "select_w.png").read_bytes(), b"edge")
 
     def test_midnight_payload(self):
         (self.wall / "midnight.png").write_bytes(b"midnight")
