@@ -3,6 +3,8 @@
 set -euo pipefail
 src="$(cd "$(dirname "$0")/../overlay/grub/themes" && pwd)"
 dest="${1:?destination directory required}"
+target="${2:-installed}"
+[[ "$target" == live || "$target" == installed ]] || exit 2
 mkdir -p "$dest"
 for name in midnight orbit vector; do
   dir="$dest/$name"
@@ -12,6 +14,10 @@ for name in midnight orbit vector; do
   size=20
   if [[ "$name" == orbit ]]; then
     size=22
+    if [[ "$target" == installed ]]; then
+      # Generated kernel and firmware entries are longer than the Live labels.
+      sed -i -e "s/^  left = 30%$/  left = 22%/" -e "s/^  width = 40%$/  width = 56%/" "$dir/theme.txt"
+    fi
     cp "$src/orbit/"select_{e,w}.png "$dir/"
     mkdir -p "$dir/icons"
     cp "$src/orbit/icons/"*.png "$dir/icons/"

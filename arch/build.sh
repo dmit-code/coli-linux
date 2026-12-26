@@ -55,7 +55,7 @@ mkdir -p "$P/grub"
 cp "$OVERLAY/grub/grub.cfg" "$P/grub/grub.cfg"
 [ -f "$ROOT/isofs/boot/grub/coli-bg.png" ] || die "нет фона GRUB: $ROOT/isofs/boot/grub/coli-bg.png"
 cp "$ROOT/isofs/boot/grub/coli-bg.png" "$P/grub/coli-bg.png"
-bash "$ARCH_DIR/scripts/stage-grub.sh" "$P/grub/themes"
+bash "$ARCH_DIR/scripts/stage-grub.sh" "$P/grub/themes" live
 grep -E '^bootmodes=' "$P/profiledef.sh"
 
 echo "==> [3/8] Пакеты установщика и рабочего стола"
@@ -101,7 +101,7 @@ echo "==> [5/8] Файлы COLI поверх системы (airootfs)"
 cp -a "$OVERLAY/airootfs/." "$P/airootfs/"
 cp -a "$ARCH_DIR/midnight/." "$P/airootfs/"
 mkdir -p "$P/airootfs/usr/share/coli/grub"
-cp -r "$P/grub/themes/." "$P/airootfs/usr/share/coli/grub/"
+bash "$ARCH_DIR/scripts/stage-grub.sh" "$P/airootfs/usr/share/coli/grub" installed
 
 # обои пользователя берём из rootfs/ репозитория
 WP_SRC="$ROOT/rootfs/usr/share/backgrounds/coli"

@@ -6,8 +6,10 @@ mkdir -p "$out"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 base="$tmp/cd/boot/grub"
-bash arch/scripts/stage-grub.sh "$base/themes"
-for name in midnight orbit vector; do
+bash arch/scripts/stage-grub.sh "$base/themes" live
+bash arch/scripts/stage-grub.sh "$tmp/installed" installed
+cp -R "$tmp/installed/orbit" "$base/themes/orbit-installed"
+for name in midnight orbit vector orbit-installed; do
   cat > "$base/grub.cfg" <<EOF
 insmod all_video
 insmod gfxterm
@@ -26,6 +28,16 @@ menuentry 'UEFI Firmware Settings' --class efi { halt; }
 menuentry 'Restart' --class reboot { halt; }
 menuentry 'Power off' --class shutdown { halt; }
 EOF
+  if [[ "$name" == orbit-installed ]]; then
+    sed -i '/^menuentry/,$d' "$base/grub.cfg"
+    cat >> "$base/grub.cfg" <<'MENU'
+menuentry 'COLI Linux' --class gnu-linux { halt; }
+menuentry 'Advanced options for COLI Linux' { halt; }
+menuentry 'UEFI Firmware Settings' { halt; }
+menuentry 'BootManagerMenuApp (EFI BootNext)' --class os { halt; }
+menuentry 'EFI Firmware Setup (EFI BootNext)' --class efi { halt; }
+MENU
+  fi
   grub-script-check "$base/grub.cfg"
   grub-mkrescue -o "$tmp/boot.iso" "$tmp/cd"
   {
